@@ -4,30 +4,30 @@
 export const GAME_MODES = {
   standard: {
     label: 'Standard',
-    accent: '#00d4ff',
+    accent: '#4F86D9',
     description: 'Pick 5 songs or artists you predict will play. First to match wins.',
   },
   party: {
     label: 'Party',
-    accent: '#22d3ee',
+    accent: '#E83F7A',
     isNew: true,
     description: 'Fast and social. Pick artists from the playlist that’s actually playing, so your picks keep coming up. Everyone sees the pick board — but who picked each artist stays secret until it plays.',
   },
   newlywed: {
     label: 'Newlywed Bingo',
-    accent: '#ffb347',
+    accent: '#F2B632',
     isNew: true,
     description: 'Pick 5 mains + 3 backups + 3 secret guesses. Sabotage opponents, earn wildcards.',
   },
   gongshow: {
     label: 'Gong Show Bingo',
-    accent: '#ef4444',
+    accent: '#F26B1D',
     isNew: true,
     description: "Pick 10 songs + 5 secret gong songs. Gong another player's pick to cancel their point — but duplicate gongers cancel each other and lose a point.",
   },
   djbattle: {
     label: 'DJ Battle',
-    accent: '#a855f7',
+    accent: '#2BB3B1',
     isNew: true,
     description: 'Host plays their own playlist. Players pick artists they think will play. Score when you guess right — host scores when nobody guesses their artist.',
   },

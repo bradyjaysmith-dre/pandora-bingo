@@ -74,12 +74,12 @@ function NewlywedCard({ me, room, playerId, isArtistMode }) {
   const debtRemaining = Math.max(0, debt - totalDebtCleared);
 
   const nwS = {
-    debtBanner: { display:'flex', alignItems:'center', gap:10, padding:'10px 14px', borderRadius:8, marginBottom:14, background: debtRemaining > 0 ? GC.redDim : GC.greenDim, border:`1px solid ${debtRemaining > 0 ? 'rgba(248,113,113,0.3)' : 'rgba(74,222,128,0.3)'}` },
+    debtBanner: { display:'flex', alignItems:'center', gap:10, padding:'10px 14px', borderRadius:8, marginBottom:14, background: debtRemaining > 0 ? GC.redDim : GC.greenDim, border:`1px solid ${debtRemaining > 0 ? 'rgba(242,107,29,0.3)' : 'rgba(94,140,42,0.3)'}` },
     debtText: { fontSize:13, fontWeight:600, color: debtRemaining > 0 ? GC.red : GC.green, lineHeight:1.3 },
-    wildcardBanner: { display:'flex', alignItems:'center', gap:10, padding:'10px 14px', borderRadius:8, marginBottom:14, background:GC.amberDim, border:'1px solid rgba(255,179,71,0.3)' },
+    wildcardBanner: { display:'flex', alignItems:'center', gap:10, padding:'10px 14px', borderRadius:8, marginBottom:14, background:GC.amberDim, border:'1px solid rgba(242,182,50,0.3)' },
     sectionHeader: { display:'flex', alignItems:'center', gap:8, marginBottom:8 },
     sectionLabel: { fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.05em' },
-    guessRow: (hit) => ({ padding:'10px 12px', borderRadius:8, marginBottom:6, background: hit ? GC.greenDim : GC.alt, border:`1px solid ${hit ? 'rgba(74,222,128,0.3)' : GC.border}`, display:'flex', alignItems:'center', justifyContent:'space-between' }),
+    guessRow: (hit) => ({ padding:'10px 12px', borderRadius:8, marginBottom:6, background: hit ? GC.greenDim : GC.alt, border:`1px solid ${hit ? 'rgba(94,140,42,0.3)' : GC.border}`, display:'flex', alignItems:'center', justifyContent:'space-between' }),
     guessBadge: (hit) => ({ fontSize:11, fontWeight:700, padding:'2px 8px', borderRadius:10, background: hit ? GC.greenDim : GC.panel, color: hit ? GC.green : GC.muted }),
   };
 
@@ -90,7 +90,7 @@ function NewlywedCard({ me, room, playerId, isArtistMode }) {
           <span style={{fontSize:18}}>{debtRemaining > 0 ? '⚠️' : '✓'}</span>
           <div>
             <div style={nwS.debtText}>{debtRemaining > 0 ? `${debtRemaining} backup${debtRemaining>1?'s':''} still needed` : 'All obligations cleared!'}</div>
-            {debtRemaining > 0 && <div style={{fontSize:11,color:'#94a3b8',marginTop:2}}>{totalDebtCleared} of {debt} cleared</div>}
+            {debtRemaining > 0 && <div style={{fontSize:11,color:'#C9B08A',marginTop:2}}>{totalDebtCleared} of {debt} cleared</div>}
           </div>
         </div>
       )}
@@ -98,31 +98,31 @@ function NewlywedCard({ me, room, playerId, isArtistMode }) {
         <div style={nwS.wildcardBanner}>
           <span style={{fontSize:18}}>🃏</span>
           <div>
-            <div style={{fontSize:13,fontWeight:600,color:'#fbbf24'}}>Wildcard earned!</div>
-            <div style={{fontSize:11,color:'#fbbf24',marginTop:2}}>{(me.wildcards||[]).map(w => isArtistMode?w.name:w.title).join(', ')}</div>
+            <div style={{fontSize:13,fontWeight:600,color:'#F2B632'}}>Wildcard earned!</div>
+            <div style={{fontSize:11,color:'#F2B632',marginTop:2}}>{(me.wildcards||[]).map(w => isArtistMode?w.name:w.title).join(', ')}</div>
           </div>
         </div>
       )}
       <div style={{marginBottom:16}}>
-        <div style={nwS.sectionHeader}><span style={{...nwS.sectionLabel,color:'#818cf8'}}>Main picks</span><span style={{fontSize:11,color:'#64748b'}}>{me.picks.filter(p=>isMainMatched(p)).length} / {room.matchTarget} matched</span></div>
+        <div style={nwS.sectionHeader}><span style={{...nwS.sectionLabel,color:'#4F86D9'}}>Main picks</span><span style={{fontSize:11,color:'#B89B6E'}}>{me.picks.filter(p=>isMainMatched(p)).length} / {room.matchTarget} matched</span></div>
         <div style={s.grid}>{(me.picks||[]).map((pick,i) => { const matched=isMainMatched(pick); return <div key={i} style={s.song(matched)}><div style={s.songTitle(matched)}>{matched?'✓ ':''}{isArtistMode?pick.name:pick.title}</div>{!isArtistMode&&<div style={s.songArtist(matched)}>{pick.artist}</div>}</div>; })}</div>
       </div>
       {(me.backups||[]).length > 0 && (
         <div style={{marginBottom:16}}>
-          <div style={nwS.sectionHeader}><span style={{...nwS.sectionLabel,color:'#fbbf24'}}>Backups</span><span style={{fontSize:11,color:'#64748b'}}>{backupsPlayed} played</span></div>
-          <div style={s.grid}>{(me.backups||[]).map((pick,i) => { const played=isBackupPlayed(pick); return <div key={i} style={{...s.song(false),border:played?'1px solid #854d0e':'1px solid #334155',background:played?'#1c0a00':'#1e293b'}}><div style={{...s.songTitle(false),color:played?'#fbbf24':'#94a3b8'}}>{played?'✓ ':''}{isArtistMode?pick.name:pick.title}</div>{!isArtistMode&&<div style={s.songArtist(false)}>{pick.artist}</div>}</div>; })}</div>
+          <div style={nwS.sectionHeader}><span style={{...nwS.sectionLabel,color:'#F2B632'}}>Backups</span><span style={{fontSize:11,color:'#B89B6E'}}>{backupsPlayed} played</span></div>
+          <div style={s.grid}>{(me.backups||[]).map((pick,i) => { const played=isBackupPlayed(pick); return <div key={i} style={{...s.song(false),border:played?'1px solid #6B4A1A':'1px solid #5A3A28',background:played?'#1C1009':'#3A2418'}}><div style={{...s.songTitle(false),color:played?'#F2B632':'#C9B08A'}}>{played?'✓ ':''}{isArtistMode?pick.name:pick.title}</div>{!isArtistMode&&<div style={s.songArtist(false)}>{pick.artist}</div>}</div>; })}</div>
         </div>
       )}
       {(me.wildcards||[]).length > 0 && (
         <div style={{marginBottom:16}}>
-          <div style={nwS.sectionHeader}><span style={{...nwS.sectionLabel,color:'#fbbf24'}}>🃏 Wildcards</span></div>
-          <div style={s.grid}>{(me.wildcards||[]).map((pick,i) => { const played=isWildcardPlayed(pick); return <div key={i} style={{...s.song(false),border:'1px solid #92400e',background:played?'#1c0a00':'#1e293b'}}><div style={{...s.songTitle(false),color:played?'#fbbf24':'#d97706'}}>{played?'✓ ':''}🃏 {isArtistMode?pick.name:pick.title}</div>{!isArtistMode&&<div style={s.songArtist(false)}>{pick.artist}</div>}</div>; })}</div>
+          <div style={nwS.sectionHeader}><span style={{...nwS.sectionLabel,color:'#F2B632'}}>🃏 Wildcards</span></div>
+          <div style={s.grid}>{(me.wildcards||[]).map((pick,i) => { const played=isWildcardPlayed(pick); return <div key={i} style={{...s.song(false),border:'1px solid #6B4A1A',background:played?'#1C1009':'#3A2418'}}><div style={{...s.songTitle(false),color:played?'#F2B632':'#F2B632'}}>{played?'✓ ':''}🃏 {isArtistMode?pick.name:pick.title}</div>{!isArtistMode&&<div style={s.songArtist(false)}>{pick.artist}</div>}</div>; })}</div>
         </div>
       )}
       {(me.guesses||[]).length > 0 && (
         <div style={{marginBottom:16}}>
-          <div style={nwS.sectionHeader}><span style={{...nwS.sectionLabel,color:'#f472b6'}}>🔒 Secret guesses</span><span style={{fontSize:11,color:'#64748b'}}>{me.guessHits||0} hit</span></div>
-          {(me.guesses||[]).map((pick,i) => { const hit=isGuessHit(pick); return <div key={i} style={nwS.guessRow(hit)}><span style={{fontSize:13,fontWeight:600,color:hit?'#86efac':'#e2e8f0'}}>{isArtistMode?pick.name:pick.title}</span><span style={nwS.guessBadge(hit)}>{hit?'Hit!':'Watching...'}</span></div>; })}
+          <div style={nwS.sectionHeader}><span style={{...nwS.sectionLabel,color:'#E83F7A'}}>🔒 Secret guesses</span><span style={{fontSize:11,color:'#B89B6E'}}>{me.guessHits||0} hit</span></div>
+          {(me.guesses||[]).map((pick,i) => { const hit=isGuessHit(pick); return <div key={i} style={nwS.guessRow(hit)}><span style={{fontSize:13,fontWeight:600,color:hit?'#A6CE6E':'#FFF1D6'}}>{isArtistMode?pick.name:pick.title}</span><span style={nwS.guessBadge(hit)}>{hit?'Hit!':'Watching...'}</span></div>; })}
         </div>
       )}
       <PlayedList room={room} />
@@ -161,7 +161,7 @@ function GongShowCard({ me, room, isArtistMode }) {
     blindText: { fontSize:13, color:GC.indigo, fontWeight:600 },
     sectionHeader: { fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.05em', marginBottom:8, color:GC.muted },
     unrevealed: { fontSize:13, color:GC.muted, fontStyle:'italic', marginBottom:8 },
-    gongItem: (fired) => ({ padding:'10px 12px', borderRadius:8, marginBottom:6, background: fired ? GC.redDim : GC.alt, border:`1px solid ${fired ? 'rgba(248,113,113,0.3)' : GC.border}`, display:'flex', alignItems:'center', justifyContent:'space-between' }),
+    gongItem: (fired) => ({ padding:'10px 12px', borderRadius:8, marginBottom:6, background: fired ? GC.redDim : GC.alt, border:`1px solid ${fired ? 'rgba(242,107,29,0.3)' : GC.border}`, display:'flex', alignItems:'center', justifyContent:'space-between' }),
     gongBadge: (fired) => ({ fontSize:11, fontWeight:700, padding:'2px 8px', borderRadius:10, background: fired ? GC.redDim : GC.panel, color: fired ? GC.red : GC.muted }),
   };
 
@@ -175,7 +175,7 @@ function GongShowCard({ me, room, isArtistMode }) {
           <span style={{fontSize:18}}>🙈</span>
           <div>
             <div style={gsS.blindText}>Blind mode is on</div>
-            <div style={{fontSize:11,color:'#94a3b8',marginTop:2}}>Your picks reveal as songs play. Stay surprised!</div>
+            <div style={{fontSize:11,color:'#C9B08A',marginTop:2}}>Your picks reveal as songs play. Stay surprised!</div>
           </div>
         </div>
       )}
@@ -188,15 +188,15 @@ function GongShowCard({ me, room, isArtistMode }) {
           {visiblePicks.map((pick, i) => {
             const matched = isMatched(pick);
             const gonged = isGonged(pick);
-            const bg = gonged ? '#1f0a0a' : matched ? '#14532d' : '#1e293b';
-            const border = gonged ? '#7f1d1d' : matched ? '#166534' : '#334155';
-            const color = gonged ? '#f87171' : matched ? '#86efac' : '#e2e8f0';
+            const bg = gonged ? '#241009' : matched ? '#2E3D12' : '#3A2418';
+            const border = gonged ? '#5A2410' : matched ? '#2E3D12' : '#5A3A28';
+            const color = gonged ? '#F26B1D' : matched ? '#A6CE6E' : '#FFF1D6';
             return (
               <div key={i} style={{padding:'10px 12px',borderRadius:8,background:bg,border:`1px solid ${border}`}}>
                 <div style={{fontSize:13,fontWeight:600,color,marginBottom:2}}>
                   {gonged ? '🔔 GONGED — ' : matched ? '✓ ' : ''}{isArtistMode ? pick.name : pick.title}
                 </div>
-                {!isArtistMode && <div style={{fontSize:12,color:'#64748b'}}>{pick.artist}</div>}
+                {!isArtistMode && <div style={{fontSize:12,color:'#B89B6E'}}>{pick.artist}</div>}
               </div>
             );
           })}
@@ -211,12 +211,12 @@ function GongShowCard({ me, room, isArtistMode }) {
           const fired = room.playedSongs.some(s => smp(s, gong));
           return (
             <div key={i} style={gsS.gongItem(fired)}>
-              <span style={{fontSize:13,fontWeight:600,color:fired?'#f87171':'#e2e8f0'}}>{isArtistMode?gong.name:gong.title}</span>
+              <span style={{fontSize:13,fontWeight:600,color:fired?'#F26B1D':'#FFF1D6'}}>{isArtistMode?gong.name:gong.title}</span>
               <span style={gsS.gongBadge(fired)}>{fired?'Fired!':'Waiting...'}</span>
             </div>
           );
         })}
-        {visibleGongs.length === 0 && hiddenGongCount === 0 && <div style={{fontSize:13,color:'#374151',fontStyle:'italic'}}>No gongs placed yet.</div>}
+        {visibleGongs.length === 0 && hiddenGongCount === 0 && <div style={{fontSize:13,color:'#6B4A34',fontStyle:'italic'}}>No gongs placed yet.</div>}
       </div>
 
       <PlayedList room={room} />
@@ -228,8 +228,8 @@ function GongShowCard({ me, room, isArtistMode }) {
 
 function DJBattleCard({ me, room, playerId, isHost }) {
   const s = cardStyles();
-  const purple = '#a855f7';
-  const purpleDim = 'rgba(168,85,247,0.12)';
+  const purple = '#2BB3B1';
+  const purpleDim = 'rgba(43,179,177,0.12)';
 
   const isMatched = (pick) => room.playedSongs.some(song => {
     // Artist mode matching (DJ Battle is always artist mode)
@@ -241,7 +241,7 @@ function DJBattleCard({ me, room, playerId, isHost }) {
   const djS = {
     playlistBox: {
       padding: '12px 14px', borderRadius: 8, marginBottom: 14,
-      background: purpleDim, border: '1px solid rgba(168,85,247,0.3)',
+      background: purpleDim, border: '1px solid rgba(43,179,177,0.3)',
     },
     playlistLabel: { fontSize: 11, fontWeight: 700, color: purple, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 4 },
     playlistName: { fontSize: 15, fontWeight: 700, color: GC.text, marginBottom: 4 },
@@ -249,10 +249,10 @@ function DJBattleCard({ me, room, playerId, isHost }) {
     hostScoreBox: {
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       padding: '10px 14px', borderRadius: 8, marginBottom: 14,
-      background: 'rgba(168,85,247,0.07)', border: '1px solid rgba(168,85,247,0.2)',
+      background: 'rgba(43,179,177,0.07)', border: '1px solid rgba(43,179,177,0.2)',
     },
     hostScoreLabel: { fontSize: 12, color: purple, fontWeight: 600 },
-    hostScoreVal: { fontSize: 22, fontWeight: 800, color: purple, fontFamily: "'Orbitron', monospace" },
+    hostScoreVal: { fontSize: 22, fontWeight: 800, color: purple, fontFamily: "'Righteous', cursive" },
   };
 
   if (isHost) {
@@ -274,7 +274,7 @@ function DJBattleCard({ me, room, playerId, isHost }) {
           <div style={djS.hostScoreVal}>{room.hostScore || 0}<span style={{ fontSize: 14, opacity: 0.6 }}> / {room.djHostTarget || 10}</span></div>
         </div>
         {room.djPenaltyEnabled && (
-          <div style={{ fontSize: 11, color: '#a855f7', marginTop: 4, marginBottom: 8, opacity: 0.8 }}>⚡ Penalty mode on — −{room.djPenaltyAmount} per player match</div>
+          <div style={{ fontSize: 11, color: '#2BB3B1', marginTop: 4, marginBottom: 8, opacity: 0.8 }}>⚡ Penalty mode on — −{room.djPenaltyAmount} per player match</div>
         )}
         <PlayedList room={room} />
       </div>
@@ -349,23 +349,23 @@ function PlayedList({ room }) {
 
 // ─── Retro TV colour tokens (game screen) ────────────────────────────────────
 const GC = {
-  bg:      '#1a1a2e',
-  panel:   '#12122a',
-  alt:     '#0e0e1e',
-  border:  '#2a2a4a',
-  cyan:    '#00d4ff',
-  cyanDim: 'rgba(0,212,255,0.12)',
-  amber:   '#ffb347',
-  amberDim:'rgba(255,179,71,0.12)',
-  magenta: '#ff6b9d',
-  gold:    'rgba(255,215,0,0.75)',
-  green:   '#4ade80',
-  greenDim:'rgba(74,222,128,0.12)',
-  red:     '#f87171',
-  redDim:  'rgba(248,113,113,0.12)',
-  text:    '#e2e8f0',
-  muted:   '#6b7280',
-  indigo:  '#818cf8',
+  bg:      '#24160F',
+  panel:   '#3A2418',
+  alt:     '#1C1009',
+  border:  '#5A3A28',
+  cyan:    '#2BB3B1',
+  cyanDim: 'rgba(43,179,177,0.12)',
+  amber:   '#F2B632',
+  amberDim:'rgba(242,182,50,0.12)',
+  magenta: '#E83F7A',
+  gold:    '#F2B632',
+  green:   '#5E8C2A',
+  greenDim:'rgba(94,140,42,0.12)',
+  red:     '#F26B1D',
+  redDim:  'rgba(242,107,29,0.12)',
+  text:    '#FFF1D6',
+  muted:   '#B89B6E',
+  indigo:  '#4F86D9',
 };
 
 function cardStyles() {
@@ -374,14 +374,14 @@ function cardStyles() {
     song: (matched) => ({
       padding:'10px 12px', borderRadius:8,
       background: matched ? GC.greenDim : GC.alt,
-      border: matched ? `1px solid rgba(74,222,128,0.35)` : `1px solid ${GC.border}`,
-      boxShadow: matched ? '0 0 10px rgba(74,222,128,0.15)' : 'none',
+      border: matched ? `1px solid rgba(94,140,42,0.35)` : `1px solid ${GC.border}`,
+      boxShadow: matched ? '0 0 10px rgba(94,140,42,0.15)' : 'none',
       animation: matched ? 'pickHitPulse 0.7s ease-out' : 'none',
     }),
     songTitle: (matched) => ({ fontSize:13, fontWeight:600, color: matched ? GC.green : GC.text, marginBottom:2 }),
     songArtist: (matched) => ({ fontSize:12, color: matched ? GC.green : GC.muted }),
     playedLabel: { fontSize:11, color:GC.muted, textTransform:'uppercase', letterSpacing:'0.07em', fontWeight:700, marginBottom:8 },
-    playedChip: { padding:'5px 11px', borderRadius:20, fontSize:12, background:GC.cyanDim, color:GC.cyan, border:'1px solid rgba(0,212,255,0.25)' },
+    playedChip: { padding:'5px 11px', borderRadius:20, fontSize:12, background:GC.cyanDim, color:GC.cyan, border:'1px solid rgba(43,179,177,0.25)' },
   };
 }
 
@@ -396,13 +396,13 @@ function cardStyles() {
 // predicted *artist* as played, not a song from a static pool.
 function ManualMarkGrid({ predictedArtists, playedSongs, compact }) {
   if (predictedArtists.length === 0) {
-    return <div style={{fontSize:12,color:'#64748b'}}>No artists picked yet.</div>;
+    return <div style={{fontSize:12,color:'#B89B6E'}}>No artists picked yet.</div>;
   }
   const itemStyle = (played) => ({
     padding: compact ? '8px 10px' : '10px 12px', borderRadius: 8,
     cursor: played ? 'default' : 'pointer',
-    background: played ? 'rgba(0,212,255,0.15)' : '#12122a',
-    border: played ? '1px solid rgba(0,212,255,0.3)' : '1px solid #2a2a4a',
+    background: played ? 'rgba(43,179,177,0.15)' : '#3A2418',
+    border: played ? '1px solid rgba(43,179,177,0.3)' : '1px solid #5A3A28',
     opacity: played ? 0.55 : 1,
   });
   return (
@@ -415,7 +415,7 @@ function ManualMarkGrid({ predictedArtists, playedSongs, compact }) {
             style={itemStyle(played)}
             onClick={() => !played && socket.emit('host:play_song', { songTitle: name, songArtist: name })}
           >
-            <div style={{fontSize: compact ? 12 : 13, fontWeight:600, color: played ? '#93c5fd' : '#e2e8f0'}}>
+            <div style={{fontSize: compact ? 12 : 13, fontWeight:600, color: played ? '#9DBDF0' : '#FFF1D6'}}>
               {played ? '✓ ' : ''}{name}
             </div>
           </div>
@@ -469,7 +469,7 @@ function SpotifyJamHostPanel({ room }) {
               disabled={!input.trim()}
               style={{
                 padding: '8px 14px', borderRadius: 6, border: 'none',
-                background: input.trim() ? '#1DB954' : '#334155',
+                background: input.trim() ? '#1DB954' : '#5A3A28',
                 color: input.trim() ? '#fff' : GC.muted,
                 fontWeight: 700, fontSize: 13, cursor: input.trim() ? 'pointer' : 'not-allowed',
                 whiteSpace: 'nowrap',
@@ -481,7 +481,7 @@ function SpotifyJamHostPanel({ room }) {
         </>
       ) : (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <div style={{ fontSize: 13, color: '#86efac', fontWeight: 600 }}>
+          <div style={{ fontSize: 13, color: '#A6CE6E', fontWeight: 600 }}>
             ✓ Jam link shared with players
           </div>
           <button
@@ -783,7 +783,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
     isActiveRef: auddActiveRef,
   });
 
-  const addToast = (message, color = '#fbbf24') => {
+  const addToast = (message, color = '#F2B632') => {
     const id = Date.now() + Math.random();
     setToasts(prev => [...prev, { id, message, color }]);
     setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 6000);
@@ -792,7 +792,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
   useEffect(() => {
     socket.on('game:wildcards', ({ wildcards }) => {
       wildcards.forEach(({ playerName, wildcard }) => {
-        addToast(`🃏 ${playerName} earned a wildcard: ${wildcard.title || wildcard.name}!`, '#fbbf24');
+        addToast(`🃏 ${playerName} earned a wildcard: ${wildcard.title || wildcard.name}!`, '#F2B632');
       });
     });
 
@@ -804,17 +804,17 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
       const scorers = events.filter(e => e.type === 'point');
 
       if (cancelled) {
-        addToast(`🔔💥 Gong cancelled! ${cancelled.gongerNames.join(' & ')} both gonged "${song}" and each lose a point!`, '#f87171');
+        addToast(`🔔💥 Gong cancelled! ${cancelled.gongerNames.join(' & ')} both gonged "${song}" and each lose a point!`, '#F26B1D');
       } else if (gongFired) {
         const victims = gongedPlayers.map(e => e.playerName).join(', ');
         const msg = victims
           ? `🔔 ${gongFired.playerName} gonged "${song}"! ${victims} get no point.`
           : `🔔 ${gongFired.playerName} gonged "${song}"!`;
-        addToast(msg, '#ef4444');
+        addToast(msg, '#F26B1D');
       }
       scorers.forEach(e => {
         if (!gongFired && !cancelled) return; // only toast scores when something interesting happened
-        addToast(`✓ ${e.playerName} scores a point!`, '#4ade80');
+        addToast(`✓ ${e.playerName} scores a point!`, '#5E8C2A');
       });
     });
 
@@ -823,12 +823,12 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
       const hostPenalty = events.find(e => e.type === 'host_penalty');
       const playerPoints = events.filter(e => e.type === 'player_point');
       if (hostPoint) {
-        addToast(`🎧 DJ scores! Nobody guessed "${song}"`, '#a855f7');
+        addToast(`🎧 DJ scores! Nobody guessed "${song}"`, '#2BB3B1');
       } else if (playerPoints.length > 0) {
         const names = playerPoints.map(e => e.playerName).join(', ');
-        addToast(`🎯 ${names} score! "${song}" was in the playlist`, '#4ade80');
+        addToast(`🎯 ${names} score! "${song}" was in the playlist`, '#5E8C2A');
         if (hostPenalty) {
-          addToast(`⚡ DJ penalty: −${hostPenalty.amount} pt`, '#f87171');
+          addToast(`⚡ DJ penalty: −${hostPenalty.amount} pt`, '#F26B1D');
         }
       }
     });
@@ -836,9 +836,9 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
     socket.on('game:party_reveal', ({ artist, scorers }) => {
       if (scorers && scorers.length > 0) {
         const names = scorers.map(e => e.playerName).join(', ');
-        addToast(`🎉 ${artist} played — ${names} had it!`, '#22d3ee');
+        addToast(`🎉 ${artist} played — ${names} had it!`, '#2BB3B1');
       } else {
-        addToast(`🎵 ${artist} played — nobody had it`, '#64748b');
+        addToast(`🎵 ${artist} played — nobody had it`, '#B89B6E');
       }
     });
 
@@ -932,8 +932,8 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
     timer: {
       fontSize:36, fontWeight:800,
       color: urgent ? GC.red : GC.amber,
-      fontFamily:"'Orbitron', monospace",
-      textShadow: urgent ? '0 0 12px rgba(248,113,113,0.7)' : '0 0 12px rgba(255,179,71,0.6)',
+      fontFamily:"'Righteous', cursive",
+      textShadow: urgent ? '0 0 12px rgba(242,107,29,0.7)' : '0 0 12px rgba(242,182,50,0.6)',
     },
     timerLabel: { fontSize:11, color:GC.muted, textTransform:'uppercase', letterSpacing:'0.07em' },
     nowPlaying: {
@@ -953,16 +953,16 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
       cursor:'pointer', fontSize:13, fontWeight:600,
       background: active ? GC.cyanDim : 'transparent',
       color: active ? GC.cyan : GC.muted,
-      boxShadow: active ? '0 0 8px rgba(0,212,255,0.2)' : 'none',
+      boxShadow: active ? '0 0 8px rgba(43,179,177,0.2)' : 'none',
     }),
     scoreCard: (winning) => ({
       padding:'12px 14px', borderRadius:8,
       background: winning ? GC.greenDim : GC.alt,
-      border: winning ? '1px solid rgba(74,222,128,0.35)' : `1px solid ${GC.border}`,
-      boxShadow: winning ? '0 0 12px rgba(74,222,128,0.15)' : 'none',
+      border: winning ? '1px solid rgba(94,140,42,0.35)' : `1px solid ${GC.border}`,
+      boxShadow: winning ? '0 0 12px rgba(94,140,42,0.15)' : 'none',
     }),
     scoreName: (winning) => ({ fontSize:12, color: winning ? GC.green : GC.muted, marginBottom:4 }),
-    scoreVal: (winning) => ({ fontSize:22, fontWeight:700, color: winning ? GC.green : GC.text, fontFamily:"'Orbitron', monospace" }),
+    scoreVal: (winning) => ({ fontSize:22, fontWeight:700, color: winning ? GC.green : GC.text, fontFamily:"'Righteous', cursive" }),
     scoreGrid: { display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(180px, 1fr))', gap:8 },
     hostControls: { display:'flex', gap:8, marginTop:16, flexWrap:'wrap' },
     btnAdd: {
@@ -972,18 +972,18 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
     },
     btnEnd: {
       padding:'8px 16px', borderRadius:8,
-      border:'1px solid rgba(239,68,68,0.4)', background:GC.redDim,
+      border:'1px solid rgba(242,107,29,0.4)', background:GC.redDim,
       color:GC.red, cursor:'pointer', fontSize:13, fontWeight:600,
-      boxShadow:'0 0 8px rgba(239,68,68,0.1)',
+      boxShadow:'0 0 8px rgba(242,107,29,0.1)',
     },
     btnBlind: (on) => ({
       padding:'8px 16px', borderRadius:8,
       border:`1px solid ${on ? GC.indigo : GC.border}`,
-      background: on ? 'rgba(129,140,248,0.12)' : 'transparent',
+      background: on ? 'rgba(79,134,217,0.12)' : 'transparent',
       color: on ? GC.indigo : GC.text, cursor:'pointer', fontSize:13, fontWeight:600,
     }),
     playedList: { display:'flex', flexWrap:'wrap', gap:6, marginTop:12 },
-    playedChip: { padding:'4px 10px', borderRadius:20, fontSize:12, background:GC.cyanDim, color:GC.cyan, border:'1px solid rgba(0,212,255,0.25)' },
+    playedChip: { padding:'4px 10px', borderRadius:20, fontSize:12, background:GC.cyanDim, color:GC.cyan, border:'1px solid rgba(43,179,177,0.25)' },
     toastWrap: { position:'fixed', bottom:72, left:'50%', transform:'translateX(-50%)', zIndex:1000, display:'flex', flexDirection:'column', gap:8, alignItems:'center', pointerEvents:'none' },
     toastItem: (color) => ({
       padding:'10px 18px', borderRadius:8, fontSize:13, fontWeight:600,
@@ -1007,9 +1007,9 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
         </div>
         <div style={{textAlign:'right'}}>
           <div style={s.timerLabel}>{isGongShow ? 'Points to win' : isDJBattle ? 'Targets' : 'Win at'}</div>
-          <div style={{fontSize:18,fontWeight:700,color:GC.text,fontFamily:"'Orbitron', monospace"}}>
+          <div style={{fontSize:18,fontWeight:700,color:GC.text,fontFamily:"'Righteous', cursive"}}>
             {isDJBattle
-              ? <span style={{fontSize:13}}><span style={{color:'#a855f7'}}>{room.djHostTarget||10}</span> DJ · <span style={{color:'#6366f1'}}>{room.matchTarget}</span> plyr</span>
+              ? <span style={{fontSize:13}}><span style={{color:'#2BB3B1'}}>{room.djHostTarget||10}</span> DJ · <span style={{color:'#4F86D9'}}>{room.matchTarget}</span> plyr</span>
               : `${room.matchTarget} ${isGongShow ? 'pts' : 'matches'}`
             }
           </div>
@@ -1017,13 +1017,13 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
       </div>
 
       <div>
-        {isGongShow && <span style={s.badge(GC.redDim,GC.red,'rgba(248,113,113,0.3)')}>🔔 Gong Show Bingo</span>}
-        {isNewlywed && <span style={s.badge(GC.amberDim,GC.amber,'rgba(255,179,71,0.3)')}>🎯 Newlywed Bingo</span>}
-        {isDJBattle && <span style={s.badge('rgba(168,85,247,0.12)','#a855f7','rgba(168,85,247,0.3)')}>🎧 DJ Battle</span>}
-        <span style={s.badge('rgba(129,140,248,0.12)',GC.indigo,'rgba(129,140,248,0.3)')}>{isArtistMode ? 'Artist mode' : 'Song mode'} — {room.genre}</span>
+        {isGongShow && <span style={s.badge(GC.redDim,GC.red,'rgba(242,107,29,0.3)')}>🔔 Gong Show Bingo</span>}
+        {isNewlywed && <span style={s.badge(GC.amberDim,GC.amber,'rgba(242,182,50,0.3)')}>🎯 Newlywed Bingo</span>}
+        {isDJBattle && <span style={s.badge('rgba(43,179,177,0.12)','#2BB3B1','rgba(43,179,177,0.3)')}>🎧 DJ Battle</span>}
+        <span style={s.badge('rgba(79,134,217,0.12)',GC.indigo,'rgba(79,134,217,0.3)')}>{isArtistMode ? 'Artist mode' : 'Song mode'} — {room.genre}</span>
         {isSpotifyMode && <span style={s.badge('rgba(29,185,84,0.12)','#1DB954','rgba(29,185,84,0.3)')}>Spotify</span>}
-        {isAuddMode && <span style={s.badge('rgba(129,140,248,0.12)',GC.indigo,'rgba(129,140,248,0.3)')}>🎙 Auto-detect</span>}
-        {isGongShow && room.blindMode && <span style={s.badge('rgba(196,181,253,0.12)',GC.indigo,'rgba(129,140,248,0.3)')}>🙈 Blind</span>}
+        {isAuddMode && <span style={s.badge('rgba(79,134,217,0.12)',GC.indigo,'rgba(79,134,217,0.3)')}>🎙 Auto-detect</span>}
+        {isGongShow && room.blindMode && <span style={s.badge('rgba(43,179,177,0.12)',GC.indigo,'rgba(79,134,217,0.3)')}>🙈 Blind</span>}
       </div>
 
       <div style={{ fontSize:11, color:GC.muted, fontStyle:'italic', marginBottom:12 }}>
@@ -1083,8 +1083,8 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
               {tiles.map(t => (
                 <div key={t.name} style={{
                   padding:'10px 12px', borderRadius:10,
-                  background: t.revealed ? 'rgba(34,211,238,0.12)' : GC.alt,
-                  border: `1px solid ${t.revealed ? 'rgba(34,211,238,0.5)' : GC.border}`,
+                  background: t.revealed ? 'rgba(43,179,177,0.12)' : GC.alt,
+                  border: `1px solid ${t.revealed ? 'rgba(43,179,177,0.5)' : GC.border}`,
                   opacity: t.revealed ? 1 : 0.9,
                 }}>
                   <div style={{ fontSize:14, fontWeight:700, color: t.revealed ? '#67e8f9' : GC.text }}>
@@ -1114,11 +1114,11 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
           {isDJBattle && (
             <div style={{
               ...s.scoreCard(room.hostScore >= (room.djHostTarget || 10)),
-              border: room.hostScore >= (room.djHostTarget || 10) ? '1px solid rgba(168,85,247,0.5)' : '1px solid rgba(168,85,247,0.25)',
-              background: room.hostScore >= (room.djHostTarget || 10) ? 'rgba(168,85,247,0.15)' : 'rgba(168,85,247,0.06)',
+              border: room.hostScore >= (room.djHostTarget || 10) ? '1px solid rgba(43,179,177,0.5)' : '1px solid rgba(43,179,177,0.25)',
+              background: room.hostScore >= (room.djHostTarget || 10) ? 'rgba(43,179,177,0.15)' : 'rgba(43,179,177,0.06)',
             }}>
-              <div style={{ fontSize:12, color:'#a855f7', marginBottom:4 }}>🎧 DJ (Host)</div>
-              <div style={{ fontSize:22, fontWeight:700, color: room.hostScore >= (room.djHostTarget || 10) ? '#a855f7' : GC.text, fontFamily:"'Orbitron', monospace" }}>
+              <div style={{ fontSize:12, color:'#2BB3B1', marginBottom:4 }}>🎧 DJ (Host)</div>
+              <div style={{ fontSize:22, fontWeight:700, color: room.hostScore >= (room.djHostTarget || 10) ? '#2BB3B1' : GC.text, fontFamily:"'Righteous', cursive" }}>
                 {room.hostScore || 0}<span style={{fontSize:14,opacity:0.6}}> / {room.djHostTarget || 10}</span>
               </div>
               <div style={{fontSize:11,color:GC.muted,marginTop:4}}>
@@ -1132,8 +1132,8 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
               <div key={p.id} style={s.scoreCard(winning)}>
                 <div style={s.scoreName(winning)}>{p.name}{p.id===playerId?' (you)':''}</div>
                 <div style={s.scoreVal(winning)}>{p.score}<span style={{fontSize:14,opacity:0.6}}> / {room.matchTarget}</span></div>
-                {isNewlywed && (p.backupDebt||0) > 0 && <div style={{fontSize:11,color:'#fca5a5',marginTop:4}}>⚠ {p.backupDebt} backup{p.backupDebt>1?'s':''} owed</div>}
-                {isGongShow && p.score < 0 && <div style={{fontSize:11,color:'#f87171',marginTop:4}}>🔔 Backfired!</div>}
+                {isNewlywed && (p.backupDebt||0) > 0 && <div style={{fontSize:11,color:'#F9A87A',marginTop:4}}>⚠ {p.backupDebt} backup{p.backupDebt>1?'s':''} owed</div>}
+                {isGongShow && p.score < 0 && <div style={{fontSize:11,color:'#F26B1D',marginTop:4}}>🔔 Backfired!</div>}
               </div>
             );
           })}
@@ -1156,9 +1156,9 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
         const copyPrompt = async () => {
           try {
             await navigator.clipboard.writeText(promptText);
-            addToast('Prompt copied to clipboard!', '#4ade80');
+            addToast('Prompt copied to clipboard!', '#5E8C2A');
           } catch {
-            addToast('Copy failed — select and copy the text manually.', '#f87171');
+            addToast('Copy failed — select and copy the text manually.', '#F26B1D');
           }
         };
         return (
@@ -1220,15 +1220,15 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
               )}
               {room.playedSongs.length > 0 && (
                 <div>
-                  <div style={{fontSize:12,color:'#64748b',marginBottom:6}}>Auto-detected:</div>
+                  <div style={{fontSize:12,color:'#B89B6E',marginBottom:6}}>Auto-detected:</div>
                   <div style={s.playedList}>{room.playedSongs.map((song,i) => <span key={i} style={s.playedChip}>{song.title} — {song.artist}</span>)}</div>
                 </div>
               )}
               <details style={{marginTop:12}}>
-                <summary style={{fontSize:12,color:'#64748b',cursor:'pointer',userSelect:'none',marginBottom:8}}>
+                <summary style={{fontSize:12,color:'#B89B6E',cursor:'pointer',userSelect:'none',marginBottom:8}}>
                   ⚠️ Artist not detected? Tap to mark manually
                 </summary>
-                <div style={{fontSize:12,color:'#475569',marginBottom:8}}>Use this if Spotify auto-detection misses a song (common on iOS).</div>
+                <div style={{fontSize:12,color:'#6B4A34',marginBottom:8}}>Use this if Spotify auto-detection misses a song (common on iOS).</div>
                 <ManualMarkGrid predictedArtists={predictedArtists} playedSongs={room.playedSongs} compact />
               </details>
             </>
@@ -1272,8 +1272,8 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
               <div style={{
                 display:'flex', alignItems:'center', gap:10,
                 padding:'10px 14px', borderRadius:8, marginBottom:12,
-                background: auddStatus === 'error' ? 'rgba(248,113,113,0.1)' : auddStatus === 'listening' || auddStatus === 'identifying' ? 'rgba(129,140,248,0.1)' : 'rgba(255,179,71,0.1)',
-                border: `1px solid ${auddStatus === 'error' ? 'rgba(248,113,113,0.3)' : auddStatus === 'listening' || auddStatus === 'identifying' ? 'rgba(129,140,248,0.3)' : 'rgba(255,179,71,0.3)'}`,
+                background: auddStatus === 'error' ? 'rgba(242,107,29,0.1)' : auddStatus === 'listening' || auddStatus === 'identifying' ? 'rgba(79,134,217,0.1)' : 'rgba(242,182,50,0.1)',
+                border: `1px solid ${auddStatus === 'error' ? 'rgba(242,107,29,0.3)' : auddStatus === 'listening' || auddStatus === 'identifying' ? 'rgba(79,134,217,0.3)' : 'rgba(242,182,50,0.3)'}`,
               }}>
                 <span style={{fontSize:20}}>
                   {auddStatus === 'idle' && '🎙'}
@@ -1296,7 +1296,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
                     {auddStatus === 'error' && 'Microphone error'}
                   </div>
                   {auddStatus === 'error' && auddError && (
-                    <div style={{fontSize:11,color:'#f87171',marginTop:2}}>{auddError}</div>
+                    <div style={{fontSize:11,color:'#F26B1D',marginTop:2}}>{auddError}</div>
                   )}
                   {auddLastResult && auddStatus !== 'error' && (
                     <div style={{fontSize:11,color:GC.muted,marginTop:2}}>
@@ -1308,7 +1308,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
                 {(auddStatus === 'idle' || auddStatus === 'error') && (
                   <button
                     onClick={startAuddListening}
-                    style={{marginLeft:'auto',padding:'6px 12px',borderRadius:6,border:`1px solid ${GC.indigo}`,background:'rgba(129,140,248,0.12)',color:GC.indigo,cursor:'pointer',fontSize:12,fontWeight:700,whiteSpace:'nowrap'}}
+                    style={{marginLeft:'auto',padding:'6px 12px',borderRadius:6,border:`1px solid ${GC.indigo}`,background:'rgba(79,134,217,0.12)',color:GC.indigo,cursor:'pointer',fontSize:12,fontWeight:700,whiteSpace:'nowrap'}}
                   >
                     Start mic
                   </button>
@@ -1328,7 +1328,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
                 <div style={{
                   display:'flex', alignItems:'center', gap:10, marginBottom:12,
                   padding:'8px 12px', borderRadius:8,
-                  background:'rgba(255,179,71,0.08)', border:`1px solid rgba(255,179,71,0.25)`,
+                  background:'rgba(242,182,50,0.08)', border:`1px solid rgba(242,182,50,0.25)`,
                 }}>
                   <span style={{fontSize:16}}>🔔</span>
                   <div style={{flex:1, fontSize:11, color:GC.muted}}>
@@ -1339,7 +1339,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
                   {notifPermission !== 'granted' && (
                     <button
                       onClick={requestNotifPermission}
-                      style={{padding:'6px 10px',borderRadius:6,border:`1px solid ${GC.amber}`,background:'rgba(255,179,71,0.12)',color:GC.amber,cursor:'pointer',fontSize:11,fontWeight:700,whiteSpace:'nowrap'}}
+                      style={{padding:'6px 10px',borderRadius:6,border:`1px solid ${GC.amber}`,background:'rgba(242,182,50,0.12)',color:GC.amber,cursor:'pointer',fontSize:11,fontWeight:700,whiteSpace:'nowrap'}}
                     >
                       Enable
                     </button>
@@ -1358,8 +1358,8 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
                 {showDebug && (
                   <div style={{
                     marginTop:6, padding:'8px 10px', borderRadius:8,
-                    background:'#0a0f1e', border:`1px solid ${GC.border}`,
-                    fontFamily:'monospace', fontSize:11, color:'#94a3b8',
+                    background:'#1C1009', border:`1px solid ${GC.border}`,
+                    fontFamily:'monospace', fontSize:11, color:'#C9B08A',
                     maxHeight:180, overflowY:'auto', lineHeight:1.6,
                   }}>
                     {auddDebugLog.length === 0
@@ -1379,7 +1379,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
                   {showStats ? 'Hide stats ▲' : 'Show stats ▼'}
                 </button>
                 {showStats && (
-                  <div style={{marginTop:6,padding:'10px 12px',borderRadius:8,background:'#0a0f1e',border:`1px solid ${GC.border}`}}>
+                  <div style={{marginTop:6,padding:'10px 12px',borderRadius:8,background:'#1C1009',border:`1px solid ${GC.border}`}}>
                     {/* Per-game */}
                     <div style={{fontSize:11,fontWeight:700,color:GC.indigo,textTransform:'uppercase',letterSpacing:'0.07em',marginBottom:6}}>This game</div>
                     <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'4px 16px',marginBottom:12}}>
@@ -1416,7 +1416,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
                         setCumStats(reset);
                         try { localStorage.setItem(STATS_KEY, JSON.stringify(reset)); } catch {}
                       }}
-                      style={{fontSize:11,color:'#f87171',background:'none',border:'none',cursor:'pointer',padding:0,textDecoration:'underline'}}
+                      style={{fontSize:11,color:'#F26B1D',background:'none',border:'none',cursor:'pointer',padding:0,textDecoration:'underline'}}
                     >
                       Reset all-time stats
                     </button>
@@ -1425,7 +1425,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
               </div>
               {auddLog.length > 0 && (
                 <div style={{marginBottom:12}}>
-                  <div style={{fontSize:12,color:'#64748b',marginBottom:6}}>Auto-detected this session:</div>
+                  <div style={{fontSize:12,color:'#B89B6E',marginBottom:6}}>Auto-detected this session:</div>
                   <div style={s.playedList}>
                     {auddLog.map((song,i) => (
                       <span key={i} style={s.playedChip}>{song.title} — {song.artist}</span>
@@ -1436,20 +1436,20 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
 
               {/* ── Manual fallback ── */}
               <details style={{marginTop:4}}>
-                <summary style={{fontSize:12,color:'#64748b',cursor:'pointer',userSelect:'none',marginBottom:8}}>
+                <summary style={{fontSize:12,color:'#B89B6E',cursor:'pointer',userSelect:'none',marginBottom:8}}>
                   Artist not detected? Mark manually
                 </summary>
-                <div style={{fontSize:12,color:'#475569',marginBottom:8}}>Tap an artist to mark it played without mic detection.</div>
+                <div style={{fontSize:12,color:'#6B4A34',marginBottom:8}}>Tap an artist to mark it played without mic detection.</div>
                 <ManualMarkGrid predictedArtists={predictedArtists} playedSongs={room.playedSongs} compact />
               </details>
             </>
           ) : (
             <>
-              <div style={{fontSize:13,color:'#64748b',marginBottom:8}}>Click an artist to mark it as played</div>
+              <div style={{fontSize:13,color:'#B89B6E',marginBottom:8}}>Click an artist to mark it as played</div>
               <ManualMarkGrid predictedArtists={predictedArtists} playedSongs={room.playedSongs} />
               {room.playedSongs.length > 0 && (
                 <div>
-                  <div style={{fontSize:12,color:'#64748b',marginTop:12,marginBottom:6}}>Played:</div>
+                  <div style={{fontSize:12,color:'#B89B6E',marginTop:12,marginBottom:6}}>Played:</div>
                   <div style={s.playedList}>{room.playedSongs.map((song,i) => <span key={i} style={s.playedChip}>{song.artist}</span>)}</div>
                 </div>
               )}

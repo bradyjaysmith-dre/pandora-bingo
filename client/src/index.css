@@ -1,20 +1,25 @@
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;800;900&display=swap');
+/* Prime Time '74 typefaces are loaded via <link> in index.html. */
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-  font-family: system-ui, -apple-system, sans-serif;
-  background: #1a1a2e;
-  color: #e2e8f0;
+  font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+  font-weight: 600;
+  background: #24160F;
+  color: #FFF1D6;
   min-height: 100vh;
-  /* CRT scanline overlay */
-  background-image: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 2px,
-    rgba(0, 0, 0, 0.03) 2px,
-    rgba(0, 0, 0, 0.03) 4px
-  );
+}
+
+/* Sunburst backdrop — fixed rays behind all content (z-index:-1 keeps it under
+   the app without touching any existing in-app z-index stacking). */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: repeating-conic-gradient(from 0deg at 50% 36%, #2E1A10 0deg 6deg, #24160F 6deg 12deg);
+  opacity: 0.55;
 }
 
 input, select, button, textarea { font-family: inherit; }
@@ -29,16 +34,49 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Orbitron heading helper */
+/* Heading helper — now the Prime Time '74 display face (class name kept so
+   existing usages keep working). */
 .orbitron {
-  font-family: 'Orbitron', monospace;
+  font-family: 'Shrikhand', cursive;
+}
+
+/* ── Prime Time '74 motifs ─────────────────────────────────────────────── */
+
+/* Hard offset drop shadow (game-show signage). */
+.shadow3 { box-shadow: 4px 4px 0 0 #1C1009; }
+
+/* Wood-grain panel background. */
+.wood {
+  background-color: #3A2418;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.12) 0 2px, transparent 2px 7px),
+    linear-gradient(180deg, #43291a, #2e1c11);
+}
+
+/* Marquee lightbulb border — bulbs tiled along each edge only (no mask trick,
+   so the center never fills over content). Decorative ::before, no layout impact. */
+.bulbs { position: relative; }
+.bulbs::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at center, #FFF1D6 0 2px, #F2B632 2px 3.5px, transparent 4.5px),
+    radial-gradient(circle at center, #FFF1D6 0 2px, #F2B632 2px 3.5px, transparent 4.5px),
+    radial-gradient(circle at center, #FFF1D6 0 2px, #F2B632 2px 3.5px, transparent 4.5px),
+    radial-gradient(circle at center, #FFF1D6 0 2px, #F2B632 2px 3.5px, transparent 4.5px);
+  background-position: 0 0, 0 100%, 0 0, 100% 0;
+  background-size: 20px 20px;
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
 }
 
 /* Pick hit animation */
 @keyframes pickHitPulse {
-  0%   { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0.6); }
-  50%  { box-shadow: 0 0 16px 8px rgba(0, 212, 255, 0.35); }
-  100% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0.0); }
+  0%   { box-shadow: 0 0 0 0 rgba(43, 179, 177, 0.6); }
+  50%  { box-shadow: 0 0 16px 8px rgba(43, 179, 177, 0.35); }
+  100% { box-shadow: 0 0 0 0 rgba(43, 179, 177, 0.0); }
 }
 
 .pick-hit {
@@ -47,37 +85,38 @@ button {
 
 /* Wildcard sparkle animation */
 @keyframes wildcardSparkle {
-  0%   { box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.7); }
-  50%  { box-shadow: 0 0 20px 10px rgba(255, 215, 0, 0.4); }
-  100% { box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.0); }
+  0%   { box-shadow: 0 0 0 0 rgba(242, 182, 50, 0.7); }
+  50%  { box-shadow: 0 0 20px 10px rgba(242, 182, 50, 0.4); }
+  100% { box-shadow: 0 0 0 0 rgba(242, 182, 50, 0.0); }
 }
 
 .wildcard-spark {
   animation: wildcardSparkle 0.9s ease-out;
 }
 
-/* Neon text glow helper */
+/* Glow text helpers — class names kept, colors repointed to the '74 palette
+   (softer warm glow instead of 80s neon). */
 .neon-text-cyan {
-  text-shadow: 0 0 8px rgba(0, 212, 255, 0.6), 0 0 20px rgba(0, 212, 255, 0.3);
+  text-shadow: 0 0 8px rgba(43, 179, 177, 0.6), 0 0 20px rgba(43, 179, 177, 0.3);
 }
 
 .neon-text-amber {
-  text-shadow: 0 0 8px rgba(255, 179, 71, 0.7), 0 0 20px rgba(255, 179, 71, 0.4);
+  text-shadow: 0 0 8px rgba(242, 182, 50, 0.7), 0 0 20px rgba(242, 182, 50, 0.4);
 }
 
 .neon-text-gold {
-  text-shadow: 0 0 8px rgba(255, 215, 0, 0.6), 0 0 18px rgba(255, 215, 0, 0.3);
+  text-shadow: 0 0 8px rgba(242, 182, 50, 0.6), 0 0 18px rgba(242, 182, 50, 0.3);
 }
 
-/* Button neon glow helpers */
+/* Button glow helpers — repointed to the '74 palette. */
 .btn-glow-cyan:hover {
-  box-shadow: 0 0 12px rgba(0, 212, 255, 0.5), 0 0 24px rgba(0, 212, 255, 0.2);
+  box-shadow: 0 0 12px rgba(43, 179, 177, 0.5), 0 0 24px rgba(43, 179, 177, 0.2);
 }
 
 .btn-glow-amber:hover {
-  box-shadow: 0 0 12px rgba(255, 179, 71, 0.5), 0 0 24px rgba(255, 179, 71, 0.2);
+  box-shadow: 0 0 12px rgba(242, 182, 50, 0.5), 0 0 24px rgba(242, 182, 50, 0.2);
 }
 
 .btn-glow-red:hover {
-  box-shadow: 0 0 12px rgba(239, 68, 68, 0.5), 0 0 24px rgba(239, 68, 68, 0.2);
+  box-shadow: 0 0 12px rgba(242, 107, 29, 0.5), 0 0 24px rgba(242, 107, 29, 0.2);
 }

@@ -247,9 +247,9 @@ export default function App() {
   // ── In-game leave modal ────────────────────────────────────────────────────
   const LeaveModal = () => {
     const GC = {
-      bg: '#1a1a2e', panel: '#12122a', border: '#2a2a4a',
-      cyan: '#00d4ff', amber: '#ffb347', red: '#f87171',
-      text: '#e2e8f0', muted: '#6b7280',
+      bg: '#24160F', panel: '#3A2418', border: '#5A3A28',
+      cyan: '#2BB3B1', amber: '#F2B632', red: '#F26B1D',
+      text: '#FFF1D6', muted: '#B89B6E',
     };
     return (
       <div style={{
@@ -264,9 +264,9 @@ export default function App() {
           boxShadow: '0 0 40px rgba(0,0,0,0.8)',
         }}>
           <div style={{
-            fontFamily: "'Orbitron', monospace", fontSize: 17, fontWeight: 800,
+            fontFamily: "'Shrikhand', cursive", fontSize: 17, fontWeight: 800,
             color: GC.amber, marginBottom: 12,
-            textShadow: '0 0 10px rgba(255,179,71,0.5)',
+            textShadow: '0 0 10px rgba(242,182,50,0.5)',
           }}>
             {isHost ? '⚠️ You are the host' : '⚠️ Leave game?'}
           </div>
@@ -278,7 +278,7 @@ export default function App() {
           {!isHost && room && (
             <div style={{
               fontSize: 13, color: GC.cyan, marginBottom: 16,
-              fontFamily: "'Orbitron', monospace", letterSpacing: 2,
+              fontFamily: "'Righteous', cursive", letterSpacing: 2,
             }}>
               Room code: {room.code}
             </div>
@@ -298,10 +298,10 @@ export default function App() {
               onClick={confirmLeave}
               style={{
                 flex: 1, padding: '11px 0', borderRadius: 8,
-                border: `1px solid rgba(248,113,113,0.4)`,
-                background: 'rgba(248,113,113,0.1)',
+                border: `1px solid rgba(242,107,29,0.4)`,
+                background: 'rgba(242,107,29,0.1)',
                 color: GC.red, cursor: 'pointer', fontWeight: 700, fontSize: 14,
-                boxShadow: '0 0 8px rgba(248,113,113,0.15)',
+                boxShadow: '0 0 8px rgba(242,107,29,0.15)',
               }}
             >
               {isHost ? 'End game & leave' : 'Leave game'}
@@ -313,14 +313,14 @@ export default function App() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#1a1a2e' }}>
+    <div style={{ minHeight: '100vh', background: '#24160F' }}>
       {leaveModal && <LeaveModal />}
       {feedbackModal && (
         <FeedbackModal room={room} playerId={playerId} isHost={isHost} onClose={() => setFeedbackModal(false)} />
       )}
 
       {error && (
-        <div style={{ position:'fixed', top:16, left:'50%', transform:'translateX(-50%)', background:'rgba(26,26,46,0.95)', color:'#f87171', padding:'10px 20px', borderRadius:8, zIndex:1000, fontSize:14, border:'1px solid rgba(248,113,113,0.4)', boxShadow:'0 0 12px rgba(248,113,113,0.2)' }}>
+        <div style={{ position:'fixed', top:16, left:'50%', transform:'translateX(-50%)', background:'rgba(36,22,15,0.95)', color:'#F26B1D', padding:'10px 20px', borderRadius:8, zIndex:1000, fontSize:14, border:'1px solid rgba(242,107,29,0.4)', boxShadow:'0 0 12px rgba(242,107,29,0.2)' }}>
           {error}
         </div>
       )}
@@ -331,15 +331,15 @@ export default function App() {
       {screen === 'waiting' && (
         <div style={{ display:'flex', alignItems:'center', justifyContent:'center', minHeight:'100vh' }}>
           <div style={{ textAlign:'center' }}>
-            <div style={{ fontFamily:"'Orbitron', monospace", fontSize:22, fontWeight:800, color:'#ffb347', textShadow:'0 0 12px rgba(255,179,71,0.6)', marginBottom:10 }}>Picks confirmed!</div>
-            <div style={{ color:'rgba(0,212,255,0.7)', fontSize:14 }}>Waiting for other players...</div>
+            <div style={{ fontFamily:"'Shrikhand', cursive", fontSize:22, fontWeight:800, color:'#F2B632', textShadow:'0 0 12px rgba(242,182,50,0.6)', marginBottom:10 }}>Picks confirmed!</div>
+            <div style={{ color:'rgba(43,179,177,0.7)', fontSize:14 }}>Waiting for other players...</div>
             {isHost && (
               <button
                 onClick={() => socket.emit('host:force_start')}
-                style={{ marginTop:28, padding:'12px 28px', borderRadius:8, border:'1px solid #ffb347',
-                  cursor:'pointer', background:'#2a1f0a', color:'#ffb347', fontWeight:700, fontSize:15,
-                  fontFamily:"'Orbitron', monospace", letterSpacing:'0.05em',
-                  boxShadow:'0 0 16px rgba(255,179,71,0.3)' }}>
+                style={{ marginTop:28, padding:'12px 28px', borderRadius:8, border:'1px solid #F2B632',
+                  cursor:'pointer', background:'#342508', color:'#F2B632', fontWeight:700, fontSize:15,
+                  fontFamily:"'Nunito', sans-serif", letterSpacing:'0.05em',
+                  boxShadow:'0 0 16px rgba(242,182,50,0.3)' }}>
                 &#9654; Start game now
               </button>
             )}
@@ -360,9 +360,9 @@ export default function App() {
             zIndex: 999,
             padding: '6px 12px',
             borderRadius: 8,
-            border: '1px solid rgba(248,113,113,0.3)',
-            background: 'rgba(26,26,46,0.85)',
-            color: 'rgba(248,113,113,0.85)',
+            border: '1px solid rgba(242,107,29,0.3)',
+            background: 'rgba(36,22,15,0.85)',
+            color: 'rgba(242,107,29,0.85)',
             fontSize: 12,
             fontWeight: 700,
             cursor: 'pointer',
@@ -382,9 +382,9 @@ export default function App() {
             right: 12,
             zIndex: 999,
             width: 40, height: 40, borderRadius: 20,
-            border: '1px solid rgba(255,179,71,0.3)',
-            background: 'rgba(26,26,46,0.85)',
-            color: 'rgba(255,179,71,0.85)',
+            border: '1px solid rgba(242,182,50,0.3)',
+            background: 'rgba(36,22,15,0.85)',
+            color: 'rgba(242,182,50,0.85)',
             fontSize: 17,
             cursor: 'pointer',
             backdropFilter: 'blur(4px)',

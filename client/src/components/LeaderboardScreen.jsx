@@ -1,19 +1,19 @@
 import React, { useState, useEffect } from 'react';
 
 const C = {
-  bg:       '#1a1a2e',
-  panel:    '#12122a',
-  panelAlt: '#0e0e1e',
-  border:   '#2a2a4a',
-  cyan:     '#00d4ff',
-  cyanDim:  'rgba(0,212,255,0.10)',
-  amber:    '#ffb347',
-  amberDim: 'rgba(255,179,71,0.10)',
-  magenta:  '#ff6b9d',
-  green:    '#4ade80',
-  text:     '#e2e8f0',
-  muted:    '#6b7280',
-  indigo:   '#818cf8',
+  bg:       '#24160F',
+  panel:    '#3A2418',
+  panelAlt: '#1C1009',
+  border:   '#5A3A28',
+  cyan:     '#2BB3B1',
+  cyanDim:  'rgba(43,179,177,0.10)',
+  amber:    '#F2B632',
+  amberDim: 'rgba(242,182,50,0.10)',
+  magenta:  '#E83F7A',
+  green:    '#5E8C2A',
+  text:     '#FFF1D6',
+  muted:    '#B89B6E',
+  indigo:   '#4F86D9',
 };
 
 const MEDAL = ['🥇', '🥈', '🥉'];
@@ -42,10 +42,9 @@ export default function LeaderboardScreen({ onBack }) {
     card: {
       width: '100%',
       maxWidth: 700,
-      background: C.panel,
       borderRadius: 14,
       border: `1px solid ${C.border}`,
-      boxShadow: `0 0 32px rgba(0,212,255,0.06), 0 8px 32px rgba(0,0,0,0.6)`,
+      boxShadow: `0 0 32px rgba(43,179,177,0.06), 0 8px 32px rgba(0,0,0,0.6)`,
       overflow: 'hidden',
     },
     header: {
@@ -56,11 +55,11 @@ export default function LeaderboardScreen({ onBack }) {
       justifyContent: 'space-between',
     },
     title: {
-      fontFamily: "'Orbitron', monospace",
+      fontFamily: "'Shrikhand', cursive",
       fontSize: 22,
       fontWeight: 900,
       color: C.amber,
-      textShadow: `0 0 12px rgba(255,179,71,0.6)`,
+      textShadow: `0 0 12px rgba(242,182,50,0.6)`,
       letterSpacing: 2,
     },
     backBtn: {
@@ -71,7 +70,7 @@ export default function LeaderboardScreen({ onBack }) {
       borderRadius: 8,
       padding: '7px 14px',
       fontSize: 13,
-      fontFamily: "'Orbitron', monospace",
+      fontFamily: "'Righteous', cursive",
       letterSpacing: 1,
       transition: 'border-color 0.2s, color 0.2s',
     },
@@ -115,7 +114,7 @@ export default function LeaderboardScreen({ onBack }) {
       textAlign: 'right',
     },
     rank: {
-      fontFamily: "'Orbitron', monospace",
+      fontFamily: "'Righteous', cursive",
       fontSize: 13,
       fontWeight: 700,
       color: C.muted,
@@ -143,7 +142,7 @@ export default function LeaderboardScreen({ onBack }) {
 
   return (
     <div style={s.outer}>
-      <div style={s.card}>
+      <div className="wood" style={s.card}>
         <div style={s.header}>
           <div style={s.title}>🏆 LEADERBOARD</div>
           <button style={s.backBtn} onClick={onBack}>← Back</button>

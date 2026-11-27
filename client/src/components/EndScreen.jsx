@@ -37,33 +37,33 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
 
   const s = {
     wrap: { maxWidth:500, margin:'0 auto', padding:16, paddingTop:40 },
-    banner: { background:'#14532d', borderRadius:12, padding:'24px 20px', textAlign:'center', marginBottom:16 },
-    winName: { fontSize:28, fontWeight:800, color:'#86efac', marginBottom:4 },
-    winSub: { fontSize:14, color:'#4ade80' },
-    card: { background:'#1e293b', borderRadius:12, padding:20, marginBottom:12 },
-    title: { fontSize:16, fontWeight:700, color:'#f1f5f9', marginBottom:12 },
-    scoreRow: { display:'flex', alignItems:'center', justifyContent:'space-between', padding:'8px 0', borderBottom:'1px solid #334155' },
-    scoreName: { fontSize:14, color:'#e2e8f0' },
-    scoreVal: { fontSize:16, fontWeight:700, color:'#6366f1' },
-    btn: { width:'100%', padding:'12px 20px', borderRadius:8, border:'none', cursor:'pointer', background:'#6366f1', color:'#fff', fontWeight:700, fontSize:15, marginBottom:8 },
-    btnSecondary: { width:'100%', padding:'11px 20px', borderRadius:8, border:'1px solid #475569', cursor:'pointer', background:'transparent', color:'#94a3b8', fontWeight:600, fontSize:14, marginBottom:8 },
-    waitingNote: { textAlign:'center', color:'#64748b', fontSize:14, padding:'16px 0' },
+    banner: { background:'#2E3D12', borderRadius:12, padding:'24px 20px', textAlign:'center', marginBottom:16 },
+    winName: { fontSize:28, fontWeight:800, color:'#A6CE6E', marginBottom:4 },
+    winSub: { fontSize:14, color:'#5E8C2A' },
+    card: { borderRadius:12, padding:20, marginBottom:12 },
+    title: { fontSize:16, fontWeight:700, color:'#FFF1D6', marginBottom:12 },
+    scoreRow: { display:'flex', alignItems:'center', justifyContent:'space-between', padding:'8px 0', borderBottom:'1px solid #5A3A28' },
+    scoreName: { fontSize:14, color:'#FFF1D6' },
+    scoreVal: { fontSize:16, fontWeight:700, color:'#4F86D9' },
+    btn: { width:'100%', padding:'12px 20px', borderRadius:8, border:'none', cursor:'pointer', background:'#4F86D9', color:'#FFF1D6', fontWeight:700, fontSize:15, marginBottom:8 },
+    btnSecondary: { width:'100%', padding:'11px 20px', borderRadius:8, border:'1px solid #6B4A34', cursor:'pointer', background:'transparent', color:'#C9B08A', fontWeight:600, fontSize:14, marginBottom:8 },
+    waitingNote: { textAlign:'center', color:'#B89B6E', fontSize:14, padding:'16px 0' },
     // Settings styles
-    label: { fontSize:12, fontWeight:600, color:'#94a3b8', textTransform:'uppercase', letterSpacing:'0.05em', display:'block', marginBottom:6, marginTop:12 },
-    toggle: { display:'flex', borderRadius:8, overflow:'hidden', border:'1px solid #334155', marginBottom:8 },
-    toggleBtn: (active) => ({ flex:1, padding:'8px 0', border:'none', cursor:'pointer', fontSize:13, fontWeight:700, background: active?'#6366f1':'#0f172a', color: active?'#fff':'#64748b' }),
+    label: { fontSize:12, fontWeight:600, color:'#C9B08A', textTransform:'uppercase', letterSpacing:'0.05em', display:'block', marginBottom:6, marginTop:12 },
+    toggle: { display:'flex', borderRadius:8, overflow:'hidden', border:'1px solid #5A3A28', marginBottom:8 },
+    toggleBtn: (active) => ({ flex:1, padding:'8px 0', border:'none', cursor:'pointer', fontSize:13, fontWeight:700, background: active?'#4F86D9':'#24160F', color: active?'#FFF1D6':'#B89B6E' }),
     genreGrid: { display:'grid', gridTemplateColumns:'repeat(2, 1fr)', gap:6, marginBottom:8 },
-    genreBtn: (sel) => ({ padding:'8px 10px', borderRadius:8, border: sel?'2px solid #6366f1':'1px solid #334155', cursor:'pointer', background: sel?'#312e81':'#0f172a', color: sel?'#a5b4fc':'#94a3b8', fontWeight:600, fontSize:13, textAlign:'center' }),
+    genreBtn: (sel) => ({ padding:'8px 10px', borderRadius:8, border: sel?'2px solid #4F86D9':'1px solid #5A3A28', cursor:'pointer', background: sel?'#223A5E':'#24160F', color: sel?'#9DBDF0':'#C9B08A', fontWeight:600, fontSize:13, textAlign:'center' }),
     row: { display:'flex', gap:10, marginBottom:8 },
-    numInput: { flex:1, padding:'8px 10px', borderRadius:8, background:'#0f172a', color:'#e2e8f0', border:'1px solid #334155', fontSize:14 },
-    gameModeCard: (active, accent) => ({ padding:'10px 12px', borderRadius:8, border: active?`2px solid ${accent}`:'1px solid #334155', cursor:'pointer', background: active?(accent==='#f59e0b'?'#1c1505':accent==='#ef4444'?'#1f0a0a':'#1a1033'):'#0f172a', marginBottom:6 }),
-    gameModeTitle: (active, accent) => ({ fontSize:13, fontWeight:700, color: active?accent:'#e2e8f0', marginBottom:1 }),
-    gameModeSub: { fontSize:11, color:'#64748b' },
-    checkRow: { display:'flex', alignItems:'center', justifyContent:'space-between', padding:'10px 12px', borderRadius:8, background:'#0f172a', border:'1px solid #334155', marginBottom:6, cursor:'pointer' },
-    checkBox: (on) => ({ width:18, height:18, borderRadius:4, border:`2px solid ${on?'#ef4444':'#475569'}`, background: on?'#ef4444':'transparent', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }),
-    sourceCard: (active) => ({ padding:'10px 12px', borderRadius:8, border: active?'2px solid #6366f1':'1px solid #334155', cursor:'pointer', background: active?'#1a1033':'#0f172a', marginBottom:6, boxShadow: active?'0 0 8px rgba(99,102,241,0.15)':'none' }),
-    sourceTitle: (active) => ({ fontSize:13, fontWeight:700, color: active?'#a5b4fc':'#e2e8f0', marginBottom:2 }),
-    sourceSub: { fontSize:11, color:'#64748b' },
+    numInput: { flex:1, padding:'8px 10px', borderRadius:8, background:'#24160F', color:'#FFF1D6', border:'1px solid #5A3A28', fontSize:14 },
+    gameModeCard: (active, accent) => ({ padding:'10px 12px', borderRadius:8, border: active?`2px solid ${accent}`:'1px solid #5A3A28', cursor:'pointer', background: active?(accent==='#F2B632'?'#2A1C08':accent==='#F26B1D'?'#241009':'#10302F'):'#24160F', marginBottom:6 }),
+    gameModeTitle: (active, accent) => ({ fontSize:13, fontWeight:700, color: active?accent:'#FFF1D6', marginBottom:1 }),
+    gameModeSub: { fontSize:11, color:'#B89B6E' },
+    checkRow: { display:'flex', alignItems:'center', justifyContent:'space-between', padding:'10px 12px', borderRadius:8, background:'#24160F', border:'1px solid #5A3A28', marginBottom:6, cursor:'pointer' },
+    checkBox: (on) => ({ width:18, height:18, borderRadius:4, border:`2px solid ${on?'#F26B1D':'#6B4A34'}`, background: on?'#F26B1D':'transparent', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }),
+    sourceCard: (active) => ({ padding:'10px 12px', borderRadius:8, border: active?'2px solid #4F86D9':'1px solid #5A3A28', cursor:'pointer', background: active?'#10302F':'#24160F', marginBottom:6, boxShadow: active?'0 0 8px rgba(79,134,217,0.15)':'none' }),
+    sourceTitle: (active) => ({ fontSize:13, fontWeight:700, color: active?'#9DBDF0':'#FFF1D6', marginBottom:2 }),
+    sourceSub: { fontSize:11, color:'#B89B6E' },
   };
 
   const handlePlayAgain = () => {
@@ -80,12 +80,12 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
         {hostWon && isHost && <div style={{ fontSize:32, marginTop:8 }}>🎧 You stumped them!</div>}
       </div>
 
-      <div style={s.card}>
+      <div className="wood" style={s.card}>
         <div style={s.title}>Final scores</div>
         {isDJBattle && (
-          <div style={{ ...s.scoreRow, borderBottom: '1px solid rgba(168,85,247,0.3)' }}>
-            <span style={{ ...s.scoreName, color: '#a855f7' }}>🎧 {room.players.find(p => p.id === room.hostId)?.name} (DJ)</span>
-            <span style={{ ...s.scoreVal, color: '#a855f7' }}>{room.hostScore || 0} / {room.djHostTarget || 10} pts</span>
+          <div style={{ ...s.scoreRow, borderBottom: '1px solid rgba(43,179,177,0.3)' }}>
+            <span style={{ ...s.scoreName, color: '#2BB3B1' }}>🎧 {room.players.find(p => p.id === room.hostId)?.name} (DJ)</span>
+            <span style={{ ...s.scoreVal, color: '#2BB3B1' }}>{room.hostScore || 0} / {room.djHostTarget || 10} pts</span>
           </div>
         )}
         {sorted.map((p, i) => (
@@ -97,7 +97,7 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
       </div>
 
       {isHost ? (
-        <div style={s.card}>
+        <div className="wood" style={s.card}>
           <div style={s.title}>Play again</div>
 
           <button style={s.btnSecondary} onClick={() => setShowSettings(!showSettings)}>
@@ -107,27 +107,27 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
           {showSettings && (
             <div>
               <label style={s.label}>Game mode</label>
-              <div style={s.gameModeCard(gameMode==='standard','#6366f1')} onClick={() => setGameMode('standard')}>
-                <div style={s.gameModeTitle(gameMode==='standard','#a5b4fc')}>Standard</div>
+              <div style={s.gameModeCard(gameMode==='standard','#4F86D9')} onClick={() => setGameMode('standard')}>
+                <div style={s.gameModeTitle(gameMode==='standard','#9DBDF0')}>Standard</div>
                 <div style={s.gameModeSub}>Pick 5 artists, first to match wins.</div>
               </div>
-              <div style={s.gameModeCard(gameMode==='newlywed','#f59e0b')} onClick={() => setGameMode('newlywed')}>
-                <div style={s.gameModeTitle(gameMode==='newlywed','#fbbf24')}>Newlywed Bingo</div>
+              <div style={s.gameModeCard(gameMode==='newlywed','#F2B632')} onClick={() => setGameMode('newlywed')}>
+                <div style={s.gameModeTitle(gameMode==='newlywed','#F2B632')}>Newlywed Bingo</div>
                 <div style={s.gameModeSub}>Mains + backups + secret guesses.</div>
               </div>
-              <div style={s.gameModeCard(gameMode==='gongshow','#ef4444')} onClick={() => setGameMode('gongshow')}>
-                <div style={s.gameModeTitle(gameMode==='gongshow','#f87171')}>Gong Show Bingo</div>
+              <div style={s.gameModeCard(gameMode==='gongshow','#F26B1D')} onClick={() => setGameMode('gongshow')}>
+                <div style={s.gameModeTitle(gameMode==='gongshow','#F26B1D')}>Gong Show Bingo</div>
                 <div style={s.gameModeSub}>10 mains + 5 secret gong picks.</div>
               </div>
-              <div style={s.gameModeCard(gameMode==='djbattle','#a855f7')} onClick={() => setGameMode('djbattle')}>
-                <div style={s.gameModeTitle(gameMode==='djbattle','#c084fc')}>DJ Battle</div>
+              <div style={s.gameModeCard(gameMode==='djbattle','#2BB3B1')} onClick={() => setGameMode('djbattle')}>
+                <div style={s.gameModeTitle(gameMode==='djbattle','#5FCFCD')}>DJ Battle</div>
                 <div style={s.gameModeSub}>Host plays their playlist, players guess artists.</div>
               </div>
 
               {gameMode === 'gongshow' && (
                 <div style={s.checkRow} onClick={() => setBlindMode(!blindMode)}>
-                  <div><div style={{ fontSize:13, color:'#e2e8f0', fontWeight:600 }}>🙈 Blind mode</div></div>
-                  <div style={s.checkBox(blindMode)}>{blindMode && <span style={{ color:'#fff', fontSize:11, fontWeight:800 }}>✓</span>}</div>
+                  <div><div style={{ fontSize:13, color:'#FFF1D6', fontWeight:600 }}>🙈 Blind mode</div></div>
+                  <div style={s.checkBox(blindMode)}>{blindMode && <span style={{ color:'#FFF1D6', fontSize:11, fontWeight:800 }}>✓</span>}</div>
                 </div>
               )}
 
@@ -141,7 +141,7 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
 
               {gameMode === 'djbattle' && (
                 <>
-                  <label style={s.label}>Hint for players <span style={{ color:'#475569', fontWeight:400, textTransform:'none' }}>(optional)</span></label>
+                  <label style={s.label}>Hint for players <span style={{ color:'#6B4A34', fontWeight:400, textTransform:'none' }}>(optional)</span></label>
                   <input
                     style={{ ...s.numInput, width:'100%', boxSizing:'border-box', marginBottom:8 }}
                     value={playlistHint}
@@ -165,11 +165,11 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
                     onClick={() => setDjPenaltyEnabled(!djPenaltyEnabled)}
                   >
                     <div>
-                      <div style={{ fontSize:13, color: djPenaltyEnabled ? '#a855f7' : '#e2e8f0', fontWeight:600 }}>⚡ DJ penalty mode</div>
-                      <div style={{ fontSize:11, color:'#64748b', marginTop:2 }}>DJ loses points when a player correctly guesses an artist.</div>
+                      <div style={{ fontSize:13, color: djPenaltyEnabled ? '#2BB3B1' : '#FFF1D6', fontWeight:600 }}>⚡ DJ penalty mode</div>
+                      <div style={{ fontSize:11, color:'#B89B6E', marginTop:2 }}>DJ loses points when a player correctly guesses an artist.</div>
                     </div>
-                    <div style={{ ...s.checkBox(djPenaltyEnabled), border: `2px solid ${djPenaltyEnabled ? '#a855f7' : '#475569'}`, background: djPenaltyEnabled ? '#a855f7' : 'transparent' }}>
-                      {djPenaltyEnabled && <span style={{ color:'#fff', fontSize:11, fontWeight:800 }}>✓</span>}
+                    <div style={{ ...s.checkBox(djPenaltyEnabled), border: `2px solid ${djPenaltyEnabled ? '#2BB3B1' : '#6B4A34'}`, background: djPenaltyEnabled ? '#2BB3B1' : 'transparent' }}>
+                      {djPenaltyEnabled && <span style={{ color:'#FFF1D6', fontSize:11, fontWeight:800 }}>✓</span>}
                     </div>
                   </div>
                   {djPenaltyEnabled && (
@@ -224,7 +224,7 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
           <button style={s.btnSecondary} onClick={onLeave}>Leave room</button>
         </div>
       ) : (
-        <div style={s.card}>
+        <div className="wood" style={s.card}>
           <div style={s.waitingNote}>Waiting for the host to start a new game...</div>
           <button style={s.btnSecondary} onClick={onLeave}>Leave room</button>
         </div>
