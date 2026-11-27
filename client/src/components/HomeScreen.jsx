@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import socket from '../socket.js';
 import { GAME_MODES } from '../gameModeInfo.js';
-import { C } from '../theme.js';
+import { C, SKINS, getTheme, setTheme } from '../theme.js';
 
 const GENRES = ['Pop', 'Hip-Hop', 'Rock', 'R&B', 'Country', 'Electronic'];
 
@@ -49,6 +49,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
   const [djPenaltyAmount, setDjPenaltyAmount] = useState(1.0);
   const [spotifyAvailable, setSpotifyAvailable] = useState(false);
   const [spotifyNotWhitelisted, setSpotifyNotWhitelisted] = useState(false);
+  const [skin, setSkin] = useState(getTheme()); // app appearance (local to this device)
 
   // Fetch server config to determine which music sources to show
   useEffect(() => {
@@ -618,6 +619,16 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
             <input type="number" style={s.numInput} min={5} max={60} step={5} value={timeLimit} onChange={e => setTimeLimit(parseInt(e.target.value))} />
           </div>
         </div>
+
+        <div style={s.divider} />
+        <label style={s.label}>App theme <span style={{ color: C.muted, fontWeight: 400, textTransform: 'none', fontSize: 10 }}>(this device)</span></label>
+        <select
+          style={{ ...s.input, cursor: 'pointer', marginBottom: 20 }}
+          value={skin}
+          onChange={e => { const id = e.target.value; setSkin(id); setTheme(id); }}
+        >
+          {SKINS.map(sk => <option key={sk.id} value={sk.id}>{sk.label}</option>)}
+        </select>
 
         <button style={s.btnPrimary} onClick={hostGame}>Create Room</button>
       </div>

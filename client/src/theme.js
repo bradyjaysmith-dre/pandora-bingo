@@ -57,8 +57,19 @@ export const MODE_THEME = {
   djbattle: { accent: 'var(--pb-blue)',   shadow: 'var(--pb-shadow-blue)' },
 };
 
-// Available skins (for a future switcher UI).
+// Available skins (drives the host-facing skin dropdown).
 export const SKINS = [
   { id: 'prime74', label: "Prime Time '74" },
   { id: 'neon',    label: 'Neon' },
 ];
+
+// Skin selection: applied via data-theme on <html>, persisted to localStorage.
+export const THEME_KEY = 'pandora_theme';
+export function getTheme() {
+  try { return localStorage.getItem(THEME_KEY) || 'prime74'; } catch { return 'prime74'; }
+}
+export function setTheme(id) {
+  document.documentElement.dataset.theme = id;
+  try { localStorage.setItem(THEME_KEY, id); } catch {}
+  return id;
+}
