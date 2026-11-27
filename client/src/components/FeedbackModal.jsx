@@ -57,7 +57,7 @@ export default function FeedbackModal({ room, playerId, isHost, onClose }) {
             <div style={{
               fontFamily: "'Shrikhand', cursive", fontSize: 17, fontWeight: 800,
               color: GC.amber, marginBottom: 10,
-              textShadow: '0 0 10px rgba(242,182,50,0.5)',
+              textShadow: '0 0 10px rgba(var(--pb-gold-rgb),0.5)',
             }}>
               🐛 Report a bug
             </div>
@@ -71,7 +71,7 @@ export default function FeedbackModal({ room, playerId, isHost, onClose }) {
               placeholder="e.g. Confirm picks button didn't respond when I tapped it"
               style={{
                 width: '100%', minHeight: 100, padding: '10px 12px', borderRadius: 8,
-                background: '#24160F', border: `1px solid ${GC.border}`, color: GC.text,
+                background: 'var(--pb-bg)', border: `1px solid ${GC.border}`, color: GC.text,
                 fontSize: 14, lineHeight: 1.5, resize: 'vertical', boxSizing: 'border-box', marginBottom: 10,
               }}
             />
@@ -95,7 +95,7 @@ export default function FeedbackModal({ room, playerId, isHost, onClose }) {
                 style={{
                   flex: 1, padding: '11px 0', borderRadius: 8,
                   border: `1px solid ${GC.cyan}`,
-                  background: message.trim() ? 'rgba(43,179,177,0.15)' : 'transparent',
+                  background: message.trim() ? 'rgba(var(--pb-aqua-rgb),0.15)' : 'transparent',
                   color: message.trim() ? GC.cyan : GC.muted,
                   cursor: message.trim() ? 'pointer' : 'not-allowed',
                   fontWeight: 700, fontSize: 14,

@@ -52,7 +52,7 @@ function useSearch(roomCode, musicSource) {
 
 // ─── Toggle switch ────────────────────────────────────────────────────────────
 
-function ToggleSwitch({ checked, onChange, accentColor = '#4F86D9' }) {
+function ToggleSwitch({ checked, onChange, accentColor = 'var(--pb-blue)' }) {
   return (
     <div
       role="switch"
@@ -60,14 +60,14 @@ function ToggleSwitch({ checked, onChange, accentColor = '#4F86D9' }) {
       onClick={() => onChange(!checked)}
       style={{
         width: 44, height: 24, borderRadius: 12, cursor: 'pointer', flexShrink: 0,
-        background: checked ? accentColor : '#5A3A28',
-        border: `1px solid ${checked ? accentColor : '#6B4A34'}`,
+        background: checked ? accentColor : 'var(--pb-panel-edge)',
+        border: `1px solid ${checked ? accentColor : 'var(--pb-edge-soft)'}`,
         position: 'relative', transition: 'background 0.15s, border-color 0.15s',
       }}
     >
       <div style={{
         position: 'absolute', top: 2, left: checked ? 22 : 2,
-        width: 18, height: 18, borderRadius: '50%', background: '#FFF1D6',
+        width: 18, height: 18, borderRadius: '50%', background: 'var(--pb-cream)',
         transition: 'left 0.15s', boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
       }} />
     </div>
@@ -76,7 +76,7 @@ function ToggleSwitch({ checked, onChange, accentColor = '#4F86D9' }) {
 
 // ─── Shared search input + results ───────────────────────────────────────────
 
-function SearchPicker({ roomCode, musicSource, pool, selected, onToggle, limit, accentColor = '#4F86D9', accentBg = '#223A5E', disabledKeys = new Set() }) {
+function SearchPicker({ roomCode, musicSource, pool, selected, onToggle, limit, accentColor = 'var(--pb-blue)', accentBg = 'var(--pb-blue-dk)', disabledKeys = new Set() }) {
   const { query, handleQueryChange, results, searching, searchError, setResults, setQuery, isSearchable } = useSearch(roomCode, musicSource);
   const [showSuggested, setShowSuggested] = useState(false);
   // Always artist mode
@@ -91,28 +91,28 @@ function SearchPicker({ roomCode, musicSource, pool, selected, onToggle, limit, 
 
   const s = {
     searchWrap: { position: 'relative', marginBottom: 12 },
-    searchInput: { width: '100%', padding: '10px 14px 10px 36px', borderRadius: 8, background: '#24160F', color: '#FFF1D6', border: `1px solid ${accentColor}55`, fontSize: 14, boxSizing: 'border-box', outline: 'none' },
-    searchIcon: { position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', fontSize: 15, color: '#8A6A50', pointerEvents: 'none' },
-    clearBtn: { position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#8A6A50', cursor: 'pointer', fontSize: 16, padding: '0 2px', lineHeight: 1 },
-    hint: { fontSize: 12, color: '#6B4A34', marginBottom: 10, textAlign: 'center' },
+    searchInput: { width: '100%', padding: '10px 14px 10px 36px', borderRadius: 8, background: 'var(--pb-bg)', color: 'var(--pb-cream)', border: `1px solid ${accentColor}55`, fontSize: 14, boxSizing: 'border-box', outline: 'none' },
+    searchIcon: { position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', fontSize: 15, color: 'var(--pb-muted)', pointerEvents: 'none' },
+    clearBtn: { position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--pb-muted)', cursor: 'pointer', fontSize: 16, padding: '0 2px', lineHeight: 1 },
+    hint: { fontSize: 12, color: 'var(--pb-edge-soft)', marginBottom: 10, textAlign: 'center' },
     toggleRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '6px 2px', marginBottom: 10 },
-    toggleLabel: { fontSize: 13, color: '#C9B08A', fontWeight: 600 },
-    searching: { fontSize: 12, color: '#8A6A50', textAlign: 'center', padding: '12px 0' },
-    error: { fontSize: 12, color: '#F26B1D', textAlign: 'center', padding: '8px 0' },
+    toggleLabel: { fontSize: 13, color: 'var(--pb-muted-lt)', fontWeight: 600 },
+    searching: { fontSize: 12, color: 'var(--pb-muted)', textAlign: 'center', padding: '12px 0' },
+    error: { fontSize: 12, color: 'var(--pb-orange)', textAlign: 'center', padding: '8px 0' },
     scrollPane: { maxHeight: 280, overflowY: 'auto', marginBottom: 16, paddingRight: 2 },
     grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 8 },
     item: (sel, disabled) => ({
       padding: '10px 12px', borderRadius: 8, cursor: disabled ? 'not-allowed' : 'pointer',
-      background: sel ? accentBg : (disabled ? '#1C1009' : '#3A2418'),
-      border: sel ? `2px solid ${accentColor}` : '1px solid #5A3A28',
+      background: sel ? accentBg : (disabled ? 'var(--pb-panel-alt)' : 'var(--pb-panel)'),
+      border: sel ? `2px solid ${accentColor}` : '1px solid var(--pb-panel-edge)',
       opacity: disabled ? 0.35 : 1,
       display: 'flex', alignItems: 'center', gap: 8,
     }),
-    thumb: { width: 32, height: 32, borderRadius: 4, objectFit: 'cover', flexShrink: 0, background: '#5A3A28' },
+    thumb: { width: 32, height: 32, borderRadius: 4, objectFit: 'cover', flexShrink: 0, background: 'var(--pb-panel-edge)' },
     textWrap: { minWidth: 0 },
-    itemTitle: (sel) => ({ fontSize: 13, fontWeight: 600, color: sel ? accentColor : '#FFF1D6', marginBottom: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }),
-    itemSub: { fontSize: 11, color: '#8A6A50', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
-    noResults: { fontSize: 13, color: '#6B4A34', textAlign: 'center', padding: '20px 0' },
+    itemTitle: (sel) => ({ fontSize: 13, fontWeight: 600, color: sel ? accentColor : 'var(--pb-cream)', marginBottom: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }),
+    itemSub: { fontSize: 11, color: 'var(--pb-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+    noResults: { fontSize: 13, color: 'var(--pb-edge-soft)', textAlign: 'center', padding: '20px 0' },
   };
 
   return (
@@ -178,7 +178,7 @@ function SelectedChips({ picks, onRemove, accentColor, limit }) {
     chip: { display: 'flex', alignItems: 'center', gap: 6, padding: '4px 10px 4px 8px', borderRadius: 16, background: accentColor + '22', border: `1px solid ${accentColor}66`, fontSize: 12, color: accentColor, fontWeight: 600 },
     chipThumb: { width: 18, height: 18, borderRadius: 3, objectFit: 'cover' },
     removeBtn: { background: 'none', border: 'none', color: accentColor, cursor: 'pointer', fontSize: 14, padding: 0, lineHeight: 1, marginLeft: 2 },
-    empty: { fontSize: 12, color: '#5A3A28', fontStyle: 'italic' },
+    empty: { fontSize: 12, color: 'var(--pb-panel-edge)', fontStyle: 'italic' },
   };
   return (
     <div style={s.wrap}>
@@ -205,7 +205,7 @@ function ProgressDots({ count, limit, color }) {
   return (
     <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
       {Array.from({ length: limit }).map((_, i) => (
-        <div key={i} style={{ width: 28, height: 8, borderRadius: 4, background: i < count ? color : '#3A2418', border: '1px solid #5A3A28' }} />
+        <div key={i} style={{ width: 28, height: 8, borderRadius: 4, background: i < count ? color : 'var(--pb-panel)', border: '1px solid var(--pb-panel-edge)' }} />
       ))}
     </div>
   );
@@ -242,13 +242,13 @@ function StandardPickScreen({ room, isHost, unconfirmedCount }) {
       <div style={s.title}>Pick your {LIMIT} artists</div>
       <div style={s.sub}>{room.playlistName ? `Playlist: ${room.playlistName}` : 'Artist mode'}</div>
       {room.playlistId ? (
-        <div style={{ ...s.predictionNote, color: '#67e8f9' }}>These artists are all on tonight's playlist — your picks will come up as it plays.</div>
+        <div style={{ ...s.predictionNote, color: 'var(--pb-aqua-lt)' }}>These artists are all on tonight's playlist — your picks will come up as it plays.</div>
       ) : (
         <div style={s.predictionNote}>Predictions only — your picks don't control what plays.</div>
       )}
 
-      <ProgressDots count={picks.length} limit={LIMIT} color="#4F86D9" />
-      <SelectedChips picks={picks} onRemove={(item) => toggle(item)} accentColor="#4F86D9" limit={LIMIT} />
+      <ProgressDots count={picks.length} limit={LIMIT} color="var(--pb-blue)" />
+      <SelectedChips picks={picks} onRemove={(item) => toggle(item)} accentColor="var(--pb-blue)" limit={LIMIT} />
 
       <SearchPicker
         roomCode={room.code}
@@ -257,12 +257,12 @@ function StandardPickScreen({ room, isHost, unconfirmedCount }) {
         selected={picks}
         onToggle={toggle}
         limit={LIMIT}
-        accentColor="#4F86D9"
-        accentBg="#223A5E"
+        accentColor="var(--pb-blue)"
+        accentBg="var(--pb-blue-dk)"
       />
 
       <PickFooter isHost={isHost} unconfirmedCount={unconfirmedCount}>
-        <button style={s.btn(picks.length === LIMIT, '#4F86D9')} onClick={confirm} disabled={picks.length < LIMIT}>
+        <button style={s.btn(picks.length === LIMIT, 'var(--pb-blue)')} onClick={confirm} disabled={picks.length < LIMIT}>
           {picks.length === LIMIT ? 'Confirm picks' : `Select ${LIMIT - picks.length} more`}
         </button>
       </PickFooter>
@@ -307,9 +307,9 @@ function NewlywedPickScreen({ room, isHost, unconfirmedCount }) {
   };
 
   const phases = {
-    mains:   { label: 'Main picks',      step: 1, limit: 5,  color: '#4F86D9', bg: '#223A5E',  selected: mains,   setSelected: setMains,   nextLabel: 'Next: Backups →',        nextPhase: 'backups'  },
-    backups: { label: 'Backup picks',     step: 2, limit: 3,  color: '#F2B632', bg: '#2A1C08',  selected: backups, setSelected: setBackups, nextLabel: 'Next: Secret guesses →', nextPhase: 'guesses' },
-    guesses: { label: 'Secret guesses',   step: 3, limit: 3,  color: '#E83F7A', bg: '#24101A',  selected: guesses, setSelected: setGuesses, nextLabel: 'Confirm all picks',      nextPhase: null      },
+    mains:   { label: 'Main picks',      step: 1, limit: 5,  color: 'var(--pb-blue)', bg: 'var(--pb-blue-dk)',  selected: mains,   setSelected: setMains,   nextLabel: 'Next: Backups →',        nextPhase: 'backups'  },
+    backups: { label: 'Backup picks',     step: 2, limit: 3,  color: 'var(--pb-gold)', bg: 'var(--pb-gold-dk)',  selected: backups, setSelected: setBackups, nextLabel: 'Next: Secret guesses →', nextPhase: 'guesses' },
+    guesses: { label: 'Secret guesses',   step: 3, limit: 3,  color: 'var(--pb-pink)', bg: 'var(--pb-pink-dk)',  selected: guesses, setSelected: setGuesses, nextLabel: 'Confirm all picks',      nextPhase: null      },
   };
   const cfg = phases[phase];
   const { toggle, disabledKeys } = makePhasePicker(cfg.selected, cfg.setSelected, cfg.limit);
@@ -323,7 +323,7 @@ function NewlywedPickScreen({ room, isHost, unconfirmedCount }) {
     }
   };
 
-  const stepColors = ['#4F86D9', '#F2B632', '#E83F7A'];
+  const stepColors = ['var(--pb-blue)', 'var(--pb-gold)', 'var(--pb-pink)'];
 
   return (
     <div style={s.wrap}>
@@ -334,19 +334,19 @@ function NewlywedPickScreen({ room, isHost, unconfirmedCount }) {
       {/* Step bar */}
       <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
         {[0, 1, 2].map(i => (
-          <div key={i} style={{ flex: 1, height: 6, borderRadius: 3, border: '1px solid #5A3A28', background: cfg.step > i + 1 ? '#6B4A34' : (cfg.step === i + 1 ? stepColors[i] : '#3A2418') }} />
+          <div key={i} style={{ flex: 1, height: 6, borderRadius: 3, border: '1px solid var(--pb-panel-edge)', background: cfg.step > i + 1 ? 'var(--pb-edge-soft)' : (cfg.step === i + 1 ? stepColors[i] : 'var(--pb-panel)') }} />
         ))}
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
         <span style={{ fontSize: 16, fontWeight: 700, color: cfg.color }}>{cfg.label}</span>
-        <span style={{ fontSize: 12, color: '#8A6A50' }}>Step {cfg.step} of 3</span>
+        <span style={{ fontSize: 12, color: 'var(--pb-muted)' }}>Step {cfg.step} of 3</span>
       </div>
 
       {phase === 'guesses' && (
-        <div style={{ display: 'flex', gap: 8, padding: '8px 12px', borderRadius: 8, background: '#24101A', border: '1px solid #5A1A3A', marginBottom: 10 }}>
+        <div style={{ display: 'flex', gap: 8, padding: '8px 12px', borderRadius: 8, background: 'var(--pb-pink-dk)', border: '1px solid var(--pb-pink-dk)', marginBottom: 10 }}>
           <span>🔒</span>
-          <span style={{ fontSize: 12, color: '#F39BB8', lineHeight: 1.4 }}>Hidden from all other players until the end. Predict an artist someone else picked.</span>
+          <span style={{ fontSize: 12, color: 'var(--pb-pink-lt)', lineHeight: 1.4 }}>Hidden from all other players until the end. Predict an artist someone else picked.</span>
         </div>
       )}
 
@@ -354,13 +354,13 @@ function NewlywedPickScreen({ room, isHost, unconfirmedCount }) {
       {phase !== 'mains' && mains.length > 0 && (
         <div style={s.summaryBox}>
           <div style={s.summaryLabel}>Your mains</div>
-          {mains.map((item, i) => <span key={i} style={s.chip('#4F86D9')}>{item.name}</span>)}
+          {mains.map((item, i) => <span key={i} style={s.chip('var(--pb-blue)')}>{item.name}</span>)}
         </div>
       )}
       {phase === 'guesses' && backups.length > 0 && (
         <div style={s.summaryBox}>
           <div style={s.summaryLabel}>Your backups</div>
-          {backups.map((item, i) => <span key={i} style={s.chip('#F2B632')}>{item.name}</span>)}
+          {backups.map((item, i) => <span key={i} style={s.chip('var(--pb-gold)')}>{item.name}</span>)}
         </div>
       )}
 
@@ -422,8 +422,8 @@ function GongShowPickScreen({ room, isHost, unconfirmedCount }) {
   const confirm = () => socket.emit('player:gongshow_picks', { mains, gongs });
   const s = sharedStyles(isHost ? 220 : 100);
   const isMains = phase === 'mains';
-  const accentColor = isMains ? '#4F86D9' : '#F26B1D';
-  const accentBg = isMains ? '#223A5E' : '#241009';
+  const accentColor = isMains ? 'var(--pb-blue)' : 'var(--pb-orange)';
+  const accentBg = isMains ? 'var(--pb-blue-dk)' : 'var(--pb-orange-dk)';
   const currentPicks = isMains ? mains : gongs;
   const currentToggle = isMains ? toggleMain : toggleGong;
   const currentLimit = isMains ? 10 : 5;
@@ -439,12 +439,12 @@ function GongShowPickScreen({ room, isHost, unconfirmedCount }) {
       {/* Phase tabs */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
         {[
-          { id: 'mains', label: `🎵 Mains (${mains.length}/10)`, color: '#4F86D9' },
-          { id: 'gongs', label: `🔔 Gongs (${gongs.length}/5)`,  color: '#F26B1D' },
+          { id: 'mains', label: `🎵 Mains (${mains.length}/10)`, color: 'var(--pb-blue)' },
+          { id: 'gongs', label: `🔔 Gongs (${gongs.length}/5)`,  color: 'var(--pb-orange)' },
         ].map(tab => (
           <div
             key={tab.id}
-            style={{ flex: 1, padding: '10px 0', borderRadius: 8, border: `1px solid ${phase === tab.id ? tab.color : '#5A3A28'}`, background: phase === tab.id ? tab.color + '22' : '#24160F', color: phase === tab.id ? tab.color : '#8A6A50', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'center' }}
+            style={{ flex: 1, padding: '10px 0', borderRadius: 8, border: `1px solid ${phase === tab.id ? tab.color : 'var(--pb-panel-edge)'}`, background: phase === tab.id ? tab.color + '22' : 'var(--pb-bg)', color: phase === tab.id ? tab.color : 'var(--pb-muted)', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'center' }}
             onClick={() => setPhase(tab.id)}
           >
             {tab.label}
@@ -453,16 +453,16 @@ function GongShowPickScreen({ room, isHost, unconfirmedCount }) {
       </div>
 
       {phase === 'gongs' && (
-        <div style={{ display: 'flex', gap: 8, padding: '10px 12px', borderRadius: 8, background: '#241009', border: '1px solid #5A2410', marginBottom: 10 }}>
+        <div style={{ display: 'flex', gap: 8, padding: '10px 12px', borderRadius: 8, background: 'var(--pb-orange-dk)', border: '1px solid var(--pb-orange-dk)', marginBottom: 10 }}>
           <span>⚠️</span>
-          <span style={{ fontSize: 12, color: '#F9A87A', lineHeight: 1.4 }}>You can't gong your own main picks. Two gongers on the same artist cancel each other and both lose a point.</span>
+          <span style={{ fontSize: 12, color: 'var(--pb-orange-lt)', lineHeight: 1.4 }}>You can't gong your own main picks. Two gongers on the same artist cancel each other and both lose a point.</span>
         </div>
       )}
 
       {phase === 'gongs' && mains.length > 0 && (
         <div style={s.summaryBox}>
           <div style={s.summaryLabel}>Your mains</div>
-          {mains.map((item, i) => <span key={i} style={s.chip('#4F86D9')}>{item.name}</span>)}
+          {mains.map((item, i) => <span key={i} style={s.chip('var(--pb-blue)')}>{item.name}</span>)}
         </div>
       )}
 
@@ -483,12 +483,12 @@ function GongShowPickScreen({ room, isHost, unconfirmedCount }) {
 
       <PickFooter isHost={isHost} unconfirmedCount={unconfirmedCount}>
         {phase === 'mains' && mains.length === 10 && (
-          <button style={s.btn(true, '#4F86D9')} onClick={() => setPhase('gongs')}>
+          <button style={s.btn(true, 'var(--pb-blue)')} onClick={() => setPhase('gongs')}>
             Next: Pick gong artists →
           </button>
         )}
         {phase === 'gongs' && (
-          <button style={s.btn(readyToConfirm, '#F26B1D')} onClick={confirm} disabled={!readyToConfirm}>
+          <button style={s.btn(readyToConfirm, 'var(--pb-orange)')} onClick={confirm} disabled={!readyToConfirm}>
             {readyToConfirm ? 'Confirm all picks' : `Select ${5 - gongs.length} more gong${5 - gongs.length !== 1 ? 's' : ''}`}
           </button>
         )}
@@ -502,18 +502,18 @@ function GongShowPickScreen({ room, isHost, unconfirmedCount }) {
 function sharedStyles(footerClearance = 100) {
   return {
     wrap: { maxWidth: 700, margin: '0 auto', padding: 16, paddingTop: 20, paddingBottom: `calc(${footerClearance}px + env(safe-area-inset-bottom))` },
-    title: { fontSize: 22, fontWeight: 700, color: '#FFF1D6', marginBottom: 2 },
-    sub: { fontSize: 13, color: '#8A6A50', marginBottom: 2 },
-    predictionNote: { fontSize: 11, color: '#6B4A34', fontStyle: 'italic', marginBottom: 14 },
+    title: { fontSize: 22, fontWeight: 700, color: 'var(--pb-cream)', marginBottom: 2 },
+    sub: { fontSize: 13, color: 'var(--pb-muted)', marginBottom: 2 },
+    predictionNote: { fontSize: 11, color: 'var(--pb-edge-soft)', fontStyle: 'italic', marginBottom: 14 },
     btn: (ready, color) => ({
       width: '100%', padding: '12px 20px', borderRadius: 8, border: 'none',
       cursor: ready ? 'pointer' : 'not-allowed',
-      background: ready ? color : '#5A3A28',
-      color: ready ? '#FFF1D6' : '#8A6A50',
+      background: ready ? color : 'var(--pb-panel-edge)',
+      color: ready ? 'var(--pb-cream)' : 'var(--pb-muted)',
       fontWeight: 700, fontSize: 15,
     }),
-    summaryBox: { background: '#24160F', borderRadius: 8, padding: '10px 14px', marginBottom: 10, border: '1px solid #5A3A28' },
-    summaryLabel: { fontSize: 11, fontWeight: 700, color: '#8A6A50', textTransform: 'uppercase', marginBottom: 6 },
+    summaryBox: { background: 'var(--pb-bg)', borderRadius: 8, padding: '10px 14px', marginBottom: 10, border: '1px solid var(--pb-panel-edge)' },
+    summaryLabel: { fontSize: 11, fontWeight: 700, color: 'var(--pb-muted)', textTransform: 'uppercase', marginBottom: 6 },
     chip: (color) => ({ display: 'inline-block', padding: '3px 10px', borderRadius: 12, fontSize: 12, background: color + '22', color, border: `1px solid ${color}66`, margin: '2px 3px' }),
   };
 }
@@ -532,7 +532,7 @@ function PickFooter({ isHost, unconfirmedCount = 0, children }) {
   return (
     <div style={{
       position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 150,
-      background: 'linear-gradient(to top, #1C1009 55%, rgba(28,16,9,0))',
+      background: 'linear-gradient(to top, var(--pb-panel-alt) 55%, rgba(28,16,9,0))',
       paddingTop: 28, pointerEvents: 'none',
     }}>
       <div style={{
@@ -544,15 +544,15 @@ function PickFooter({ isHost, unconfirmedCount = 0, children }) {
         {children}
         {showBanner && (
           <div style={{
-            background:'#24160F', border:'1px solid #F2B63288', borderRadius:12,
-            padding:'12px 20px', boxShadow:'0 0 20px rgba(242,182,50,0.3)', textAlign:'center' }}>
-            <div style={{ fontSize:13, color:'#C9B08A', marginBottom:8 }}>
+            background:'var(--pb-bg)', border:'1px solid var(--pb-gold)88', borderRadius:12,
+            padding:'12px 20px', boxShadow:'0 0 20px rgba(var(--pb-gold-rgb),0.3)', textAlign:'center' }}>
+            <div style={{ fontSize:13, color:'var(--pb-muted-lt)', marginBottom:8 }}>
               {unconfirmedCount} player{unconfirmedCount > 1 ? 's' : ''} still picking
             </div>
             <button
               onClick={() => socket.emit('host:force_start')}
-              style={{ width: '100%', padding:'10px 24px', borderRadius:8, border:'1px solid #F2B632', cursor:'pointer',
-                background:'#342508', color:'#F2B632', fontWeight:700, fontSize:14,
+              style={{ width: '100%', padding:'10px 24px', borderRadius:8, border:'1px solid var(--pb-gold)', cursor:'pointer',
+                background:'var(--pb-gold-dk)', color:'var(--pb-gold)', fontWeight:700, fontSize:14,
                 fontFamily:"'Nunito', sans-serif", letterSpacing:'0.05em' }}>
               ▶ Start game anyway
             </button>
@@ -569,15 +569,15 @@ function GraceOverlay({ seconds }) {
   return (
     <div style={{ position:'fixed', top:0, left:0, right:0, bottom:0, zIndex:300,
       background:'rgba(0,0,0,0.75)', display:'flex', alignItems:'center', justifyContent:'center' }}>
-      <div style={{ background:'#24160F', border:'2px solid #E83F7A', borderRadius:16,
-        padding:'32px 40px', textAlign:'center', boxShadow:'0 0 40px rgba(232,63,122,0.4)' }}>
-        <div style={{ fontSize:14, color:'#C9B08A', marginBottom:8, textTransform:'uppercase', letterSpacing:'0.1em' }}>Host started the game!</div>
+      <div style={{ background:'var(--pb-bg)', border:'2px solid var(--pb-pink)', borderRadius:16,
+        padding:'32px 40px', textAlign:'center', boxShadow:'0 0 40px rgba(var(--pb-pink-rgb),0.4)' }}>
+        <div style={{ fontSize:14, color:'var(--pb-muted-lt)', marginBottom:8, textTransform:'uppercase', letterSpacing:'0.1em' }}>Host started the game!</div>
         <div style={{ fontFamily:"'Righteous', cursive", fontSize:64, fontWeight:900,
-          color: seconds <= 10 ? '#E83F7A' : '#F2B632',
-          textShadow:`0 0 20px ${seconds <= 10 ? 'rgba(232,63,122,0.8)' : 'rgba(242,182,50,0.8)'}`,
+          color: seconds <= 10 ? 'var(--pb-pink)' : 'var(--pb-gold)',
+          textShadow:`0 0 20px ${seconds <= 10 ? 'rgba(var(--pb-pink-rgb),0.8)' : 'rgba(var(--pb-gold-rgb),0.8)'}`,
           lineHeight:1 }}>{seconds}</div>
-        <div style={{ fontSize:13, color:'#8A6A50', marginTop:8 }}>seconds to finish picking</div>
-        <div style={{ fontSize:11, color:'#6B4A34', marginTop:4 }}>Your current picks will be locked in automatically</div>
+        <div style={{ fontSize:13, color:'var(--pb-muted)', marginTop:8 }}>seconds to finish picking</div>
+        <div style={{ fontSize:11, color:'var(--pb-edge-soft)', marginTop:4 }}>Your current picks will be locked in automatically</div>
       </div>
     </div>
   );
@@ -622,8 +622,8 @@ function DJBattlePickScreen({ room, playerId, isHost, unconfirmedCount }) {
   };
 
   const s = sharedStyles(isHost ? 220 : 100);
-  const purple = '#2BB3B1';
-  const purpleBg = '#0E3B3A';
+  const purple = 'var(--pb-aqua)';
+  const purpleBg = 'var(--pb-aqua-dk)';
 
   // Host sees a "waiting" notice instead of picks — host doesn't pick in DJ Battle
   if (isHost) {
@@ -632,13 +632,13 @@ function DJBattlePickScreen({ room, playerId, isHost, unconfirmedCount }) {
         <div style={s.title}>🎧 DJ Battle</div>
         <div style={s.sub}>You're the DJ — no picks needed. Players are choosing their artists now.</div>
         {room.playlistName && (
-          <div style={{ padding: '14px 16px', borderRadius: 8, background: 'rgba(43,179,177,0.08)', border: '1px solid rgba(43,179,177,0.3)', marginBottom: 16 }}>
+          <div style={{ padding: '14px 16px', borderRadius: 8, background: 'rgba(var(--pb-aqua-rgb),0.08)', border: '1px solid rgba(var(--pb-aqua-rgb),0.3)', marginBottom: 16 }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: purple, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Your playlist</div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: '#FFF1D6', marginBottom: room.playlistHint ? 4 : 0 }}>{room.playlistName}</div>
-            {room.playlistHint && <div style={{ fontSize: 13, color: '#C9B08A' }}>{room.playlistHint}</div>}
+            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--pb-cream)', marginBottom: room.playlistHint ? 4 : 0 }}>{room.playlistName}</div>
+            {room.playlistHint && <div style={{ fontSize: 13, color: 'var(--pb-muted-lt)' }}>{room.playlistHint}</div>}
           </div>
         )}
-        <div style={{ padding: '12px 14px', borderRadius: 8, background: '#24160F', border: '1px solid #5A3A28', color: '#8A6A50', fontSize: 13 }}>
+        <div style={{ padding: '12px 14px', borderRadius: 8, background: 'var(--pb-bg)', border: '1px solid var(--pb-panel-edge)', color: 'var(--pb-muted)', fontSize: 13 }}>
           Waiting for players to confirm their picks…
         </div>
         <PickFooter isHost={isHost} unconfirmedCount={unconfirmedCount} />
@@ -654,10 +654,10 @@ function DJBattlePickScreen({ room, playerId, isHost, unconfirmedCount }) {
 
       {/* Playlist info */}
       {(room.playlistName || room.playlistHint) && (
-        <div style={{ padding: '12px 14px', borderRadius: 8, background: 'rgba(43,179,177,0.08)', border: '1px solid rgba(43,179,177,0.3)', marginBottom: 14 }}>
+        <div style={{ padding: '12px 14px', borderRadius: 8, background: 'rgba(var(--pb-aqua-rgb),0.08)', border: '1px solid rgba(var(--pb-aqua-rgb),0.3)', marginBottom: 14 }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: purple, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 4 }}>The playlist</div>
-          {room.playlistName && <div style={{ fontSize: 15, fontWeight: 700, color: '#FFF1D6', marginBottom: room.playlistHint ? 4 : 0 }}>{room.playlistName}</div>}
-          {room.playlistHint && <div style={{ fontSize: 13, color: '#C9B08A' }}>{room.playlistHint}</div>}
+          {room.playlistName && <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--pb-cream)', marginBottom: room.playlistHint ? 4 : 0 }}>{room.playlistName}</div>}
+          {room.playlistHint && <div style={{ fontSize: 13, color: 'var(--pb-muted-lt)' }}>{room.playlistHint}</div>}
         </div>
       )}
 

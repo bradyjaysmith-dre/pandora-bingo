@@ -59,19 +59,19 @@ export default function SpotifyCallback({ onConnected }) {
   }, []);
 
   const s = {
-    wrap: { display:'flex', alignItems:'center', justifyContent:'center', minHeight:'100vh', background:'#24160F' },
-    card: { background:'#3A2418', borderRadius:12, padding:32, textAlign:'center', maxWidth:380, width:'100%', margin:16 },
+    wrap: { display:'flex', alignItems:'center', justifyContent:'center', minHeight:'100vh', background:'var(--pb-bg)' },
+    card: { background:'var(--pb-panel)', borderRadius:12, padding:32, textAlign:'center', maxWidth:380, width:'100%', margin:16 },
     icon: { fontSize:48, marginBottom:16 },
-    title: { fontSize:20, fontWeight:700, color:'#FFF1D6', marginBottom:8 },
-    sub: { fontSize:14, color:'#8A6A50' },
+    title: { fontSize:20, fontWeight:700, color:'var(--pb-cream)', marginBottom:8 },
+    sub: { fontSize:14, color:'var(--pb-muted)' },
     errorBox: {
       marginTop:12, padding:'12px 14px', borderRadius:8,
-      background: isWhitelistError ? 'rgba(242,107,29,0.08)' : 'rgba(242,182,50,0.08)',
-      border: `1px solid ${isWhitelistError ? 'rgba(242,107,29,0.3)' : 'rgba(242,182,50,0.3)'}`,
-      color: isWhitelistError ? '#F9A87A' : '#F7D98A',
+      background: isWhitelistError ? 'rgba(var(--pb-orange-rgb),0.08)' : 'rgba(var(--pb-gold-rgb),0.08)',
+      border: `1px solid ${isWhitelistError ? 'rgba(var(--pb-orange-rgb),0.3)' : 'rgba(var(--pb-gold-rgb),0.3)'}`,
+      color: isWhitelistError ? 'var(--pb-orange-lt)' : 'var(--pb-gold-lt)',
       fontSize:13, lineHeight:1.5, textAlign:'left',
     },
-    redirect: { fontSize:12, color:'#6B4A34', marginTop:12 },
+    redirect: { fontSize:12, color:'var(--pb-edge-soft)', marginTop:12 },
   };
 
   return (

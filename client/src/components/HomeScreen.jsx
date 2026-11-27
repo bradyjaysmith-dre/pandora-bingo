@@ -123,7 +123,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
       width: '100%',
       maxWidth: 460,
       border: `3px solid ${C.gold}`,
-      boxShadow: `0 6px 0 #1C1009, 0 12px 26px rgba(0,0,0,0.5)`,
+      boxShadow: `var(--pb-shadow-card), 0 12px 26px rgba(0,0,0,0.5)`,
     },
     titleWrap: { textAlign: 'center', marginBottom: 24 },
     title: {
@@ -131,7 +131,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
       fontSize: 30,
       fontWeight: 900,
       color: C.amber,
-      textShadow: `0 0 12px rgba(242,182,50,0.7), 0 0 30px rgba(242,182,50,0.3)`,
+      textShadow: `0 0 12px rgba(var(--pb-gold-rgb),0.7), 0 0 30px rgba(var(--pb-gold-rgb),0.3)`,
       letterSpacing: 2,
       marginBottom: 6,
     },
@@ -146,7 +146,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
       width: '100%', padding: '13px 20px', borderRadius: 999, border: `3px solid ${C.text}`,
       cursor: 'pointer', background: C.magenta, color: C.text,
       fontWeight: 800, fontSize: 15, marginBottom: 16,
-      boxShadow: '0 5px 0 #7A1E40',
+      boxShadow: 'var(--pb-shadow-pink)',
       transition: 'transform 0.08s, box-shadow 0.08s',
       fontFamily: "'Nunito', sans-serif",
       letterSpacing: 0.5,
@@ -169,7 +169,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
       background: sel ? C.cyanDim : C.panelAlt,
       color: sel ? C.cyan : C.muted,
       fontWeight: 700, fontSize: 14, textAlign: 'center',
-      boxShadow: sel ? `0 0 8px rgba(43,179,177,0.2)` : 'none',
+      boxShadow: sel ? `0 0 8px rgba(var(--pb-aqua-rgb),0.2)` : 'none',
       transition: 'all 0.15s',
     }),
     row: { display: 'flex', gap: 12, marginBottom: 16 },
@@ -180,23 +180,23 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
       flex: 1, padding: '10px 0', border: 'none', cursor: 'pointer',
       fontSize: 13, fontWeight: 700,
       background: active ? C.cyan : C.panelAlt,
-      color: active ? '#1C1009' : C.muted,
+      color: active ? 'var(--pb-panel-alt)' : C.muted,
     }),
     desc: { fontSize: 12, color: C.muted, marginBottom: 16, lineHeight: 1.5 },
     divider: { borderTop: `1px solid ${C.border}`, margin: '16px 0' },
     spotifyBadge: {
       display: 'flex', alignItems: 'center', gap: 8,
       padding: '8px 12px', borderRadius: 8,
-      background: '#2E3D12', border: '1px solid #2E3D12', marginBottom: 16,
+      background: 'var(--pb-green-dk)', border: '1px solid var(--pb-green-dk)', marginBottom: 16,
     },
-    spotifyBadgeText: { fontSize: 13, color: '#A6CE6E', fontWeight: 600 },
+    spotifyBadgeText: { fontSize: 13, color: 'var(--pb-green-lt)', fontWeight: 600 },
     sourceCard: (active) => ({
       padding: '12px 14px', borderRadius: 8,
       border: active ? `2px solid ${C.cyan}` : `1px solid ${C.border}`,
       cursor: 'pointer',
       background: active ? C.cyanDim : C.panelAlt,
       marginBottom: 8,
-      boxShadow: active ? `0 0 8px rgba(43,179,177,0.15)` : 'none',
+      boxShadow: active ? `0 0 8px rgba(var(--pb-aqua-rgb),0.15)` : 'none',
     }),
     sourceTitle: (active) => ({ fontSize: 14, fontWeight: 700, color: active ? C.cyan : C.text, marginBottom: 2 }),
     sourceSub: { fontSize: 12, color: C.muted },
@@ -205,7 +205,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
       border: active ? `2px solid ${accent}` : `1px solid ${C.border}`,
       cursor: 'pointer',
       background: active
-        ? (accent === '#F2B632' ? 'rgba(242,182,50,0.1)' : accent === '#F26B1D' ? 'rgba(242,107,29,0.1)' : accent === '#E83F7A' ? 'rgba(232,63,122,0.1)' : accent === '#4F86D9' ? 'rgba(79,134,217,0.1)' : 'rgba(43,179,177,0.1)')
+        ? (accent === 'var(--pb-gold)' ? 'rgba(var(--pb-gold-rgb),0.1)' : accent === 'var(--pb-orange)' ? 'rgba(var(--pb-orange-rgb),0.1)' : accent === 'var(--pb-pink)' ? 'rgba(var(--pb-pink-rgb),0.1)' : accent === 'var(--pb-blue)' ? 'rgba(var(--pb-blue-rgb),0.1)' : 'rgba(var(--pb-aqua-rgb),0.1)')
         : C.panelAlt,
       marginBottom: 8,
       boxShadow: active ? `0 0 10px ${accent}33` : 'none',
@@ -226,8 +226,8 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
     checkSub: { fontSize: 12, color: C.muted, marginTop: 2 },
     checkBox: (on) => ({
       width: 20, height: 20, borderRadius: 4,
-      border: `2px solid ${on ? '#F26B1D' : C.border}`,
-      background: on ? '#F26B1D' : 'transparent',
+      border: `2px solid ${on ? 'var(--pb-orange)' : C.border}`,
+      background: on ? 'var(--pb-orange)' : 'transparent',
       display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
     }),
   };
@@ -280,7 +280,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
         <button style={s.btnPrimary} onClick={() => setMode('host')}>Host a Game</button>
         <button style={s.btnSecondary} onClick={() => setMode('join')}>Join a Game</button>
         <button
-          style={{ ...s.btnSecondary, marginTop: 6, color: C.amber, borderColor: 'rgba(242,182,50,0.35)', fontSize: 13 }}
+          style={{ ...s.btnSecondary, marginTop: 6, color: C.amber, borderColor: 'rgba(var(--pb-gold-rgb),0.35)', fontSize: 13 }}
           onClick={onLeaderboard}
         >
           🏆 Leaderboard
@@ -309,7 +309,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
             fontSize: 22,
             fontFamily: "'Shrikhand', cursive",
             color: C.amber,
-            textShadow: `0 0 8px rgba(242,182,50,0.5)`,
+            textShadow: `0 0 8px rgba(var(--pb-gold-rgb),0.5)`,
             textAlign: 'center',
           }}
           value={roomCode}
@@ -328,7 +328,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
       <StageCurtains />
       <div className="wood" style={s.card}>
         <button style={s.back} onClick={() => setMode('home')}>← Back</button>
-        <div style={{ fontFamily: "'Shrikhand', cursive", fontSize: 18, fontWeight: 800, color: C.amber, marginBottom: 4, textShadow: `0 0 8px rgba(242,182,50,0.5)` }}>GAME SETTINGS</div>
+        <div style={{ fontFamily: "'Shrikhand', cursive", fontSize: 18, fontWeight: 800, color: C.amber, marginBottom: 4, textShadow: `0 0 8px rgba(var(--pb-gold-rgb),0.5)` }}>GAME SETTINGS</div>
 
         <label style={s.label}>Your name</label>
         <input style={s.input} value={name} onChange={e => setName(e.target.value)} placeholder="Enter your name" />
@@ -347,7 +347,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
         >
           <div style={s.gameModeTitle(gameMode === 'party', GAME_MODES.party.accent)}>
             {GAME_MODES.party.label}
-            <span style={s.badge('rgba(43,179,177,0.15)', GAME_MODES.party.accent, 'rgba(43,179,177,0.4)')}>NEW</span>
+            <span style={s.badge('rgba(var(--pb-aqua-rgb),0.15)', GAME_MODES.party.accent, 'rgba(var(--pb-aqua-rgb),0.4)')}>NEW</span>
           </div>
           <div style={s.gameModeSub}>{GAME_MODES.party.description}</div>
         </div>
@@ -374,7 +374,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
             <div style={s.gameModeCard(gameMode === 'newlywed', GAME_MODES.newlywed.accent)} onClick={() => setGameMode('newlywed')}>
               <div style={s.gameModeTitle(gameMode === 'newlywed', GAME_MODES.newlywed.accent)}>
                 {GAME_MODES.newlywed.label}
-                <span style={s.badge('rgba(242,182,50,0.15)', C.amber, 'rgba(242,182,50,0.4)')}>NEW</span>
+                <span style={s.badge('rgba(var(--pb-gold-rgb),0.15)', C.amber, 'rgba(var(--pb-gold-rgb),0.4)')}>NEW</span>
               </div>
               <div style={s.gameModeSub}>{GAME_MODES.newlywed.description}</div>
             </div>
@@ -382,7 +382,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
             <div style={s.gameModeCard(gameMode === 'gongshow', GAME_MODES.gongshow.accent)} onClick={() => setGameMode('gongshow')}>
               <div style={s.gameModeTitle(gameMode === 'gongshow', GAME_MODES.gongshow.accent)}>
                 {GAME_MODES.gongshow.label}
-                <span style={s.badge('rgba(242,107,29,0.15)', '#F26B1D', 'rgba(242,107,29,0.4)')}>NEW</span>
+                <span style={s.badge('rgba(var(--pb-orange-rgb),0.15)', 'var(--pb-orange)', 'rgba(var(--pb-orange-rgb),0.4)')}>NEW</span>
               </div>
               <div style={s.gameModeSub}>{GAME_MODES.gongshow.description}</div>
             </div>
@@ -390,7 +390,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
             <div style={s.gameModeCard(gameMode === 'djbattle', GAME_MODES.djbattle.accent)} onClick={() => { setGameMode('djbattle'); setTimeLimit(40); }}>
               <div style={s.gameModeTitle(gameMode === 'djbattle', GAME_MODES.djbattle.accent)}>
                 {GAME_MODES.djbattle.label}
-                <span style={s.badge('rgba(43,179,177,0.15)', '#2BB3B1', 'rgba(43,179,177,0.4)')}>NEW</span>
+                <span style={s.badge('rgba(var(--pb-aqua-rgb),0.15)', 'var(--pb-aqua)', 'rgba(var(--pb-aqua-rgb),0.4)')}>NEW</span>
               </div>
               <div style={s.gameModeSub}>{GAME_MODES.djbattle.description}</div>
             </div>
@@ -398,41 +398,41 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
         )}
 
         {gameMode === 'djbattle' && (
-          <div style={{ padding: '14px 16px', borderRadius: 8, background: 'rgba(43,179,177,0.07)', border: '1px solid rgba(43,179,177,0.25)', marginBottom: 8 }}>
-            <div style={{ fontSize: 12, color: '#2BB3B1', fontWeight: 700, marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.07em' }}>Playlist details</div>
-            <label style={{ ...s.label, color: '#2BB3B1' }}>Playlist name <span style={{ color: C.muted, fontWeight: 400, textTransform: 'none' }}>(shown to players)</span></label>
+          <div style={{ padding: '14px 16px', borderRadius: 8, background: 'rgba(var(--pb-aqua-rgb),0.07)', border: '1px solid rgba(var(--pb-aqua-rgb),0.25)', marginBottom: 8 }}>
+            <div style={{ fontSize: 12, color: 'var(--pb-aqua)', fontWeight: 700, marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.07em' }}>Playlist details</div>
+            <label style={{ ...s.label, color: 'var(--pb-aqua)' }}>Playlist name <span style={{ color: C.muted, fontWeight: 400, textTransform: 'none' }}>(shown to players)</span></label>
             <input
-              style={{ ...s.input, marginBottom: 10, border: '1px solid rgba(43,179,177,0.4)' }}
+              style={{ ...s.input, marginBottom: 10, border: '1px solid rgba(var(--pb-aqua-rgb),0.4)' }}
               value={playlistName}
               onChange={e => setPlaylistName(e.target.value)}
               placeholder="e.g. My 2000s Throwback Mix"
             />
-            <label style={{ ...s.label, color: '#2BB3B1' }}>Hint for players <span style={{ color: C.muted, fontWeight: 400, textTransform: 'none' }}>(optional)</span></label>
+            <label style={{ ...s.label, color: 'var(--pb-aqua)' }}>Hint for players <span style={{ color: C.muted, fontWeight: 400, textTransform: 'none' }}>(optional)</span></label>
             <input
-              style={{ ...s.input, marginBottom: 10, border: '1px solid rgba(43,179,177,0.4)' }}
+              style={{ ...s.input, marginBottom: 10, border: '1px solid rgba(var(--pb-aqua-rgb),0.4)' }}
               value={playlistHint}
               onChange={e => setPlaylistHint(e.target.value)}
               placeholder="e.g. All artists who peaked in the 2000s"
             />
             <details>
-              <summary style={{ fontSize: 12, color: '#2BB3B1', fontWeight: 700, cursor: 'pointer', marginBottom: 10 }}>
+              <summary style={{ fontSize: 12, color: 'var(--pb-aqua)', fontWeight: 700, cursor: 'pointer', marginBottom: 10 }}>
                 Advanced DJ settings <span style={{ color: C.muted, fontWeight: 400 }}>(defaults work fine for most games)</span>
               </summary>
 
-              <label style={{ ...s.label, color: '#2BB3B1', marginTop: 10 }}>Artists per player</label>
+              <label style={{ ...s.label, color: 'var(--pb-aqua)', marginTop: 10 }}>Artists per player</label>
               <input
                 type="number"
-                style={{ ...s.numInput, width: '100%', boxSizing: 'border-box', marginBottom: 0, border: '1px solid rgba(43,179,177,0.4)' }}
+                style={{ ...s.numInput, width: '100%', boxSizing: 'border-box', marginBottom: 0, border: '1px solid rgba(var(--pb-aqua-rgb),0.4)' }}
                 min={1} max={15}
                 value={djPickCount}
                 onChange={e => setDjPickCount(Math.max(1, Math.min(15, parseInt(e.target.value) || 1)))}
               />
               <div style={{ fontSize: 11, color: C.muted, marginTop: 4, marginBottom: 10 }}>How many artists each player picks (1–15). Default: 5.</div>
 
-              <label style={{ ...s.label, color: '#2BB3B1' }}>DJ score target <span style={{ color: C.muted, fontWeight: 400, textTransform: 'none' }}>(DJ's own win threshold)</span></label>
+              <label style={{ ...s.label, color: 'var(--pb-aqua)' }}>DJ score target <span style={{ color: C.muted, fontWeight: 400, textTransform: 'none' }}>(DJ's own win threshold)</span></label>
               <input
                 type="number"
-                style={{ ...s.numInput, width: '100%', boxSizing: 'border-box', marginBottom: 0, border: '1px solid rgba(43,179,177,0.4)' }}
+                style={{ ...s.numInput, width: '100%', boxSizing: 'border-box', marginBottom: 0, border: '1px solid rgba(var(--pb-aqua-rgb),0.4)' }}
                 min={1} max={50}
                 value={djHostTarget}
                 onChange={e => setDjHostTarget(Math.max(1, parseInt(e.target.value) || 1))}
@@ -440,24 +440,24 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
               <div style={{ fontSize: 11, color: C.muted, marginTop: 4, marginBottom: 10 }}>DJ wins when reaching this score. Default: 10.</div>
 
               <div
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 8, background: 'rgba(43,179,177,0.06)', border: `1px solid ${djPenaltyEnabled ? 'rgba(43,179,177,0.5)' : 'rgba(43,179,177,0.2)'}`, marginBottom: 6, cursor: 'pointer' }}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 8, background: 'rgba(var(--pb-aqua-rgb),0.06)', border: `1px solid ${djPenaltyEnabled ? 'rgba(var(--pb-aqua-rgb),0.5)' : 'rgba(var(--pb-aqua-rgb),0.2)'}`, marginBottom: 6, cursor: 'pointer' }}
                 onClick={() => setDjPenaltyEnabled(!djPenaltyEnabled)}
               >
                 <div>
-                  <div style={{ fontSize: 13, color: djPenaltyEnabled ? '#2BB3B1' : C.text, fontWeight: 700 }}>⚡ DJ penalty mode</div>
+                  <div style={{ fontSize: 13, color: djPenaltyEnabled ? 'var(--pb-aqua)' : C.text, fontWeight: 700 }}>⚡ DJ penalty mode</div>
                   <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>DJ loses points when a player correctly guesses an artist.</div>
                 </div>
-                <div style={{ width: 20, height: 20, borderRadius: 4, border: `2px solid ${djPenaltyEnabled ? '#2BB3B1' : C.border}`, background: djPenaltyEnabled ? '#2BB3B1' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <div style={{ width: 20, height: 20, borderRadius: 4, border: `2px solid ${djPenaltyEnabled ? 'var(--pb-aqua)' : C.border}`, background: djPenaltyEnabled ? 'var(--pb-aqua)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   {djPenaltyEnabled && <span style={{ color: '#fff', fontSize: 13, fontWeight: 800 }}>✓</span>}
                 </div>
               </div>
 
               {djPenaltyEnabled && (
                 <>
-                  <label style={{ ...s.label, color: '#2BB3B1' }}>Penalty amount <span style={{ color: C.muted, fontWeight: 400, textTransform: 'none' }}>(points lost per matched song)</span></label>
+                  <label style={{ ...s.label, color: 'var(--pb-aqua)' }}>Penalty amount <span style={{ color: C.muted, fontWeight: 400, textTransform: 'none' }}>(points lost per matched song)</span></label>
                   <input
                     type="number"
-                    style={{ ...s.numInput, width: '100%', boxSizing: 'border-box', marginBottom: 0, border: '1px solid rgba(43,179,177,0.4)' }}
+                    style={{ ...s.numInput, width: '100%', boxSizing: 'border-box', marginBottom: 0, border: '1px solid rgba(var(--pb-aqua-rgb),0.4)' }}
                     min={0.1} max={5} step={0.1}
                     value={djPenaltyAmount}
                     onChange={e => {
@@ -495,7 +495,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
           <div style={s.sourceSub}>Host's device listens via microphone and identifies songs automatically. Works with any music app.</div>
         </div>
         {musicSource === 'audd' && (
-          <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(79,134,217,0.08)', border: '1px solid rgba(79,134,217,0.25)', marginBottom: 8 }}>
+          <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(var(--pb-blue-rgb),0.08)', border: '1px solid rgba(var(--pb-blue-rgb),0.25)', marginBottom: 8 }}>
             <div style={{ fontSize: 12, color: C.indigo, fontWeight: 600, marginBottom: 4 }}>How it works</div>
             <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.5 }}>
               When the game starts, your browser will ask for microphone permission. It captures short audio clips every ~15 seconds and identifies the song automatically — no setup required.
@@ -513,7 +513,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
               onClick={() => !spotifyNotWhitelisted && setMusicSource('spotify')}
             >
               <div style={s.sourceTitle(musicSource === 'spotify' && !spotifyNotWhitelisted)}>
-                Spotify {spotifyNotWhitelisted && <span style={{ fontSize: 11, color: '#F26B1D', fontWeight: 600 }}>— not whitelisted</span>}
+                Spotify {spotifyNotWhitelisted && <span style={{ fontSize: 11, color: 'var(--pb-orange)', fontWeight: 600 }}>— not whitelisted</span>}
               </div>
               <div style={s.sourceSub}>
                 {spotifyNotWhitelisted
@@ -522,7 +522,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
               </div>
             </div>
             {spotifyNotWhitelisted && (
-              <div style={{ padding: '8px 12px', borderRadius: 8, background: 'rgba(242,107,29,0.07)', border: '1px solid rgba(242,107,29,0.25)', marginBottom: 8, fontSize: 12, color: '#F9A87A', lineHeight: 1.5 }}>
+              <div style={{ padding: '8px 12px', borderRadius: 8, background: 'rgba(var(--pb-orange-rgb),0.07)', border: '1px solid rgba(var(--pb-orange-rgb),0.25)', marginBottom: 8, fontSize: 12, color: 'var(--pb-orange-lt)', lineHeight: 1.5 }}>
                 Your Spotify account isn't approved for this app's developer mode. Mic detection will be used instead — it works with any music source.
               </div>
             )}
@@ -556,7 +556,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
                         ? 'Players will pick from the artists actually on this playlist, so their picks are guaranteed to come up as it plays.'
                         : 'Pick the playlist you’ll actually play. Without one, players pick from a generic artist pool that may not match what plays.'}
                     </div>
-                    {playlistsError && <div style={{ fontSize: 11, color: '#F9A87A', marginTop: 6 }}>{playlistsError}</div>}
+                    {playlistsError && <div style={{ fontSize: 11, color: 'var(--pb-orange-lt)', marginTop: 6 }}>{playlistsError}</div>}
                   </>
                 ) : (
                   <button style={s.btnSpotify} onClick={connectSpotify}>Connect Spotify</button>
@@ -570,8 +570,8 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
         {/* ── Pick mode retired — artist mode only ──────────────────────────
         <label style={s.label}>Pick mode</label>
         {gameMode === 'djbattle' ? (
-          <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(43,179,177,0.08)', border: '1px solid rgba(43,179,177,0.25)', marginBottom: 8 }}>
-            <div style={{ fontSize: 13, color: '#2BB3B1', fontWeight: 700 }}>Artist mode only</div>
+          <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(var(--pb-aqua-rgb),0.08)', border: '1px solid rgba(var(--pb-aqua-rgb),0.25)', marginBottom: 8 }}>
+            <div style={{ fontSize: 13, color: 'var(--pb-aqua)', fontWeight: 700 }}>Artist mode only</div>
             <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>DJ Battle always uses artist mode.</div>
           </div>
         ) : (

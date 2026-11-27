@@ -30,7 +30,7 @@ export default function LeaderboardScreen({ onBack }) {
       maxWidth: 700,
       borderRadius: 16,
       border: `3px solid ${C.amber}`,
-      boxShadow: `0 6px 0 #1C1009, 0 12px 26px rgba(0,0,0,0.5)`,
+      boxShadow: `var(--pb-shadow-card), 0 12px 26px rgba(0,0,0,0.5)`,
       overflow: 'hidden',
     },
     header: {
@@ -45,7 +45,7 @@ export default function LeaderboardScreen({ onBack }) {
       fontSize: 22,
       fontWeight: 900,
       color: C.amber,
-      textShadow: `0 0 12px rgba(242,182,50,0.6)`,
+      textShadow: `0 0 12px rgba(var(--pb-gold-rgb),0.6)`,
       letterSpacing: 2,
     },
     backBtn: {

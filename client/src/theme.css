@@ -52,11 +52,33 @@
   --pb-green-dim:   rgba(94,140,42,0.12);
   --pb-blue-dim:    rgba(79,134,217,0.12);
 
+  --pb-pink-dim:    rgba(232,63,122,0.12);
+
+  /* light accents + mode-dark backgrounds (interior screens) */
+  --pb-gold-lt:     #F7D98A;
+  --pb-gold-dk:     #2A1C08;
+  --pb-orange-dk:   #241009;
+  --pb-aqua-dk:     #10302F;
+  --pb-blue-dk:     #223A5E;
+  --pb-pink-dk:     #24101A;
+  --pb-green-dk:    #2E3D12;
+
+  /* accent RGB triples — for rgba(var(--pb-*-rgb), A) translucent fills */
+  --pb-aqua-rgb:    43,179,177;
+  --pb-gold-rgb:    242,182,50;
+  --pb-orange-rgb:  242,107,29;
+  --pb-pink-rgb:    232,63,122;
+  --pb-blue-rgb:    79,134,217;
+  --pb-green-rgb:   94,140,42;
+  --pb-cream-rgb:   255,241,214;
+  --pb-bg-rgb:      36,22,15;
+
   /* solid offset drop shadows (the 70s look) */
   --pb-shadow-pink:   0 5px 0 #7A1E40;
   --pb-shadow-gold:   0 5px 0 #8A5A10;
   --pb-shadow-orange: 0 5px 0 #7A2E12;
   --pb-shadow-blue:   0 5px 0 #1B3A6B;
+  --pb-shadow-green:  0 6px 0 #14250A;
   --pb-shadow-card:   0 6px 0 #1C1009;
 
   /* type (fonts loaded via <link> in index.html) */
@@ -103,10 +125,30 @@
   --pb-green-dim:   rgba(74,222,128,0.12);
   --pb-blue-dim:    rgba(129,140,248,0.12);
 
+  --pb-pink-dim:    rgba(255,107,157,0.12);
+
+  --pb-gold-lt:     #FFE0A8;
+  --pb-gold-dk:     #2A2412;
+  --pb-orange-dk:   #2A1414;
+  --pb-aqua-dk:     #0E2440;
+  --pb-blue-dk:     #1E2A52;
+  --pb-pink-dk:     #2A1020;
+  --pb-green-dk:    #163A1E;
+
+  --pb-aqua-rgb:    0,212,255;
+  --pb-gold-rgb:    255,179,71;
+  --pb-orange-rgb:  248,113,113;
+  --pb-pink-rgb:    255,107,157;
+  --pb-blue-rgb:    129,140,248;
+  --pb-green-rgb:   74,222,128;
+  --pb-cream-rgb:   226,232,240;
+  --pb-bg-rgb:      26,26,46;
+
   --pb-shadow-pink:   0 4px 0 #3A1020;
   --pb-shadow-gold:   0 4px 0 #3A2A10;
   --pb-shadow-orange: 0 4px 0 #3A1010;
   --pb-shadow-blue:   0 4px 0 #1A1F4A;
+  --pb-shadow-green:  0 4px 0 #0A1808;
   --pb-shadow-card:   0 4px 0 #0A0A18;
 }
 

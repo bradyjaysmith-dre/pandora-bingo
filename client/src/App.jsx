@@ -262,7 +262,7 @@ export default function App() {
           <div style={{
             fontFamily: "'Shrikhand', cursive", fontSize: 17, fontWeight: 800,
             color: GC.amber, marginBottom: 12,
-            textShadow: '0 0 10px rgba(242,182,50,0.5)',
+            textShadow: '0 0 10px rgba(var(--pb-gold-rgb),0.5)',
           }}>
             {isHost ? '⚠️ You are the host' : '⚠️ Leave game?'}
           </div>
@@ -294,10 +294,10 @@ export default function App() {
               onClick={confirmLeave}
               style={{
                 flex: 1, padding: '11px 0', borderRadius: 8,
-                border: `1px solid rgba(242,107,29,0.4)`,
-                background: 'rgba(242,107,29,0.1)',
+                border: `1px solid rgba(var(--pb-orange-rgb),0.4)`,
+                background: 'rgba(var(--pb-orange-rgb),0.1)',
                 color: GC.red, cursor: 'pointer', fontWeight: 700, fontSize: 14,
-                boxShadow: '0 0 8px rgba(242,107,29,0.15)',
+                boxShadow: '0 0 8px rgba(var(--pb-orange-rgb),0.15)',
               }}
             >
               {isHost ? 'End game & leave' : 'Leave game'}
@@ -309,14 +309,14 @@ export default function App() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#24160F' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--pb-bg)' }}>
       {leaveModal && <LeaveModal />}
       {feedbackModal && (
         <FeedbackModal room={room} playerId={playerId} isHost={isHost} onClose={() => setFeedbackModal(false)} />
       )}
 
       {error && (
-        <div style={{ position:'fixed', top:16, left:'50%', transform:'translateX(-50%)', background:'rgba(36,22,15,0.95)', color:'#F26B1D', padding:'10px 20px', borderRadius:8, zIndex:1000, fontSize:14, border:'1px solid rgba(242,107,29,0.4)', boxShadow:'0 0 12px rgba(242,107,29,0.2)' }}>
+        <div style={{ position:'fixed', top:16, left:'50%', transform:'translateX(-50%)', background:'rgba(var(--pb-bg-rgb),0.95)', color:'var(--pb-orange)', padding:'10px 20px', borderRadius:8, zIndex:1000, fontSize:14, border:'1px solid rgba(var(--pb-orange-rgb),0.4)', boxShadow:'0 0 12px rgba(var(--pb-orange-rgb),0.2)' }}>
           {error}
         </div>
       )}
@@ -327,15 +327,15 @@ export default function App() {
       {screen === 'waiting' && (
         <div style={{ display:'flex', alignItems:'center', justifyContent:'center', minHeight:'100vh' }}>
           <div style={{ textAlign:'center' }}>
-            <div style={{ fontFamily:"'Shrikhand', cursive", fontSize:22, fontWeight:800, color:'#F2B632', textShadow:'0 0 12px rgba(242,182,50,0.6)', marginBottom:10 }}>Picks confirmed!</div>
-            <div style={{ color:'rgba(43,179,177,0.7)', fontSize:14 }}>Waiting for other players...</div>
+            <div style={{ fontFamily:"'Shrikhand', cursive", fontSize:22, fontWeight:800, color:'var(--pb-gold)', textShadow:'0 0 12px rgba(var(--pb-gold-rgb),0.6)', marginBottom:10 }}>Picks confirmed!</div>
+            <div style={{ color:'rgba(var(--pb-aqua-rgb),0.7)', fontSize:14 }}>Waiting for other players...</div>
             {isHost && (
               <button
                 onClick={() => socket.emit('host:force_start')}
-                style={{ marginTop:28, padding:'12px 28px', borderRadius:8, border:'1px solid #F2B632',
-                  cursor:'pointer', background:'#342508', color:'#F2B632', fontWeight:700, fontSize:15,
+                style={{ marginTop:28, padding:'12px 28px', borderRadius:8, border:'1px solid var(--pb-gold)',
+                  cursor:'pointer', background:'var(--pb-gold-dk)', color:'var(--pb-gold)', fontWeight:700, fontSize:15,
                   fontFamily:"'Nunito', sans-serif", letterSpacing:'0.05em',
-                  boxShadow:'0 0 16px rgba(242,182,50,0.3)' }}>
+                  boxShadow:'0 0 16px rgba(var(--pb-gold-rgb),0.3)' }}>
                 &#9654; Start game now
               </button>
             )}
@@ -356,9 +356,9 @@ export default function App() {
             zIndex: 999,
             padding: '6px 12px',
             borderRadius: 8,
-            border: '1px solid rgba(242,107,29,0.3)',
-            background: 'rgba(36,22,15,0.85)',
-            color: 'rgba(242,107,29,0.85)',
+            border: '1px solid rgba(var(--pb-orange-rgb),0.3)',
+            background: 'rgba(var(--pb-bg-rgb),0.85)',
+            color: 'rgba(var(--pb-orange-rgb),0.85)',
             fontSize: 12,
             fontWeight: 700,
             cursor: 'pointer',
@@ -378,9 +378,9 @@ export default function App() {
             right: 12,
             zIndex: 999,
             width: 40, height: 40, borderRadius: 20,
-            border: '1px solid rgba(242,182,50,0.3)',
-            background: 'rgba(36,22,15,0.85)',
-            color: 'rgba(242,182,50,0.85)',
+            border: '1px solid rgba(var(--pb-gold-rgb),0.3)',
+            background: 'rgba(var(--pb-bg-rgb),0.85)',
+            color: 'rgba(var(--pb-gold-rgb),0.85)',
             fontSize: 17,
             cursor: 'pointer',
             backdropFilter: 'blur(4px)',

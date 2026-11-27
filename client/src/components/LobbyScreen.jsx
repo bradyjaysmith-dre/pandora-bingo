@@ -17,7 +17,7 @@ export default function LobbyScreen({ room, playerId, isHost }) {
       width: '100%',
       maxWidth: 500,
       border: `3px solid ${C.gold}`,
-      boxShadow: `0 6px 0 #1C1009, 0 12px 26px rgba(0,0,0,0.5)`,
+      boxShadow: `var(--pb-shadow-card), 0 12px 26px rgba(0,0,0,0.5)`,
     },
     heading: {
       fontFamily: "'Shrikhand', cursive",
@@ -28,7 +28,7 @@ export default function LobbyScreen({ room, playerId, isHost }) {
       letterSpacing: 3,
       textAlign: 'center',
       marginBottom: 16,
-      textShadow: `0 0 8px rgba(79,134,217,0.4)`,
+      textShadow: `0 0 8px rgba(var(--pb-blue-rgb),0.4)`,
     },
     // Room code display
     codeBox: {
@@ -37,8 +37,8 @@ export default function LobbyScreen({ room, playerId, isHost }) {
       padding: '20px 24px',
       textAlign: 'center',
       marginBottom: 20,
-      border: `1px solid rgba(242,182,50,0.3)`,
-      boxShadow: `0 0 20px rgba(242,182,50,0.08)`,
+      border: `1px solid rgba(var(--pb-gold-rgb),0.3)`,
+      boxShadow: `0 0 20px rgba(var(--pb-gold-rgb),0.08)`,
     },
     codeSub: { fontSize: 11, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: 6 },
     code: {
@@ -47,7 +47,7 @@ export default function LobbyScreen({ room, playerId, isHost }) {
       fontWeight: 900,
       letterSpacing: 12,
       color: C.amber,
-      textShadow: `0 0 16px rgba(242,182,50,0.7), 0 0 32px rgba(242,182,50,0.35)`,
+      textShadow: `0 0 16px rgba(var(--pb-gold-rgb),0.7), 0 0 32px rgba(var(--pb-gold-rgb),0.35)`,
     },
     codeShareHint: { fontSize: 12, color: C.muted, marginTop: 6 },
     modeDescription: { fontSize: 13, color: C.muted, textAlign: 'center', lineHeight: 1.5, marginBottom: 20 },
@@ -57,7 +57,7 @@ export default function LobbyScreen({ room, playerId, isHost }) {
       padding: '4px 12px', borderRadius: 20,
       fontSize: 12, fontWeight: 600,
       background: C.cyanDim, color: C.cyan,
-      border: `1px solid rgba(43,179,177,0.25)`,
+      border: `1px solid rgba(var(--pb-aqua-rgb),0.25)`,
     },
     // Players
     sectionLabel: {
@@ -72,8 +72,8 @@ export default function LobbyScreen({ room, playerId, isHost }) {
       fontWeight: 600,
       background: isYou ? C.amberDim : C.cyanDim,
       color: isYou ? C.amber : C.cyan,
-      border: `1px solid ${isYou ? 'rgba(242,182,50,0.3)' : 'rgba(43,179,177,0.25)'}`,
-      boxShadow: isYou ? `0 0 8px rgba(242,182,50,0.15)` : 'none',
+      border: `1px solid ${isYou ? 'rgba(var(--pb-gold-rgb),0.3)' : 'rgba(var(--pb-aqua-rgb),0.25)'}`,
+      boxShadow: isYou ? `0 0 8px rgba(var(--pb-gold-rgb),0.15)` : 'none',
     }),
     // Buttons
     btn: {
@@ -85,7 +85,7 @@ export default function LobbyScreen({ room, playerId, isHost }) {
       fontWeight: 800, fontSize: 15,
       fontFamily: "'Nunito', sans-serif",
       letterSpacing: 0.5,
-      boxShadow: '0 5px 0 #7A1E40',
+      boxShadow: 'var(--pb-shadow-pink)',
     },
     btnDisabled: {
       width: '100%', padding: '13px 20px', borderRadius: 8,
@@ -104,7 +104,7 @@ export default function LobbyScreen({ room, playerId, isHost }) {
       fontWeight: 800, fontSize: 13,
       fontFamily: "'Nunito', sans-serif",
       letterSpacing: 0.5,
-      boxShadow: `0 0 8px rgba(242,182,50,0.15)`,
+      boxShadow: `0 0 8px rgba(var(--pb-gold-rgb),0.15)`,
     },
     waiting: { textAlign: 'center', color: C.muted, fontSize: 14, marginTop: 8 },
   };
@@ -127,10 +127,10 @@ export default function LobbyScreen({ room, playerId, isHost }) {
             : <span style={s.metaBadge}>{room.matchTarget} {room.gameMode === 'gongshow' ? 'pts' : 'matches'} to win</span>}
           <span style={s.metaBadge}>{room.timeLimit} min</span>
           {room.pickMode === 'artists' && <span style={s.metaBadge}>Artist mode</span>}
-          {room.gameMode === 'newlywed' && <span style={{ ...s.metaBadge, color: C.amber, borderColor: 'rgba(242,182,50,0.3)', background: C.amberDim }}>🎯 Newlywed</span>}
-          {room.gameMode === 'gongshow' && <span style={{ ...s.metaBadge, color: '#F26B1D', borderColor: 'rgba(242,107,29,0.3)', background: 'rgba(242,107,29,0.1)' }}>🔔 Gong Show</span>}
-          {room.gameMode === 'djbattle' && <span style={{ ...s.metaBadge, color: '#2BB3B1', borderColor: 'rgba(43,179,177,0.3)', background: 'rgba(43,179,177,0.1)' }}>🎧 DJ Battle</span>}
-          {room.gameMode === 'party' && <span style={{ ...s.metaBadge, color: '#2BB3B1', borderColor: 'rgba(43,179,177,0.3)', background: 'rgba(43,179,177,0.1)' }}>🎉 Party</span>}
+          {room.gameMode === 'newlywed' && <span style={{ ...s.metaBadge, color: C.amber, borderColor: 'rgba(var(--pb-gold-rgb),0.3)', background: C.amberDim }}>🎯 Newlywed</span>}
+          {room.gameMode === 'gongshow' && <span style={{ ...s.metaBadge, color: 'var(--pb-orange)', borderColor: 'rgba(var(--pb-orange-rgb),0.3)', background: 'rgba(var(--pb-orange-rgb),0.1)' }}>🔔 Gong Show</span>}
+          {room.gameMode === 'djbattle' && <span style={{ ...s.metaBadge, color: 'var(--pb-aqua)', borderColor: 'rgba(var(--pb-aqua-rgb),0.3)', background: 'rgba(var(--pb-aqua-rgb),0.1)' }}>🎧 DJ Battle</span>}
+          {room.gameMode === 'party' && <span style={{ ...s.metaBadge, color: 'var(--pb-aqua)', borderColor: 'rgba(var(--pb-aqua-rgb),0.3)', background: 'rgba(var(--pb-aqua-rgb),0.1)' }}>🎉 Party</span>}
         </div>
 
         {GAME_MODES[room.gameMode] && (
