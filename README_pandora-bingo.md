@@ -1,5 +1,6 @@
 # Pandora Bingo
 
+> **v13.0.0** — Playlist-seeded picks (host connects Spotify and picks one of their playlists; the artist pick pool is seeded from that playlist's real artists, so players can only pick artists that actually play — picks reliably come up instead of being predictions over an unrelated shuffle; falls back to the static pool with no playlist); new **Party mode** (fast/social: a shared pick Board where every picked artist is visible but who picked it stays hidden until it plays, reveal-on-play celebration, no auto-end — host ends it, winner by top score); **"Prime Time '74" reskin** (1970s game-show look — warm espresso/gold/pink/aqua palette, Shrikhand/Righteous/Nunito fonts, solid color-matched offset shadows, marquee bulbs, sunburst backdrop); **switchable skin system** (CSS-variable `--pb-*` tokens per skin via a `data-theme` attribute; `theme.css`/`theme.js` are the single source of truth; a host-facing "App theme" dropdown in Game Settings; Prime'74 default + Neon = the old navy/cyan look). ⚠️ Live on Railway; not yet eyeballed on a real device, and the host's skin choice is per-device (not broadcast to players yet).
 > **v12.2.0** — Beta-Readiness Sprint, Sessions 1–6: mobile button/safe-area fixes; explicit Leave Room controls with proper server-side room cleanup; crash logging on every socket handler; "picks are predictions, not playlist inputs" copy + host-facing Selection Summary panel; playlist-prompt generator (paste into Spotify/Apple Music's AI playlist tools) built on the Selection Summary; trimmed host setup form (collapsed DJ Battle advanced fields) + player-facing mode descriptions in the Lobby; in-app "report a bug" feedback mechanism with an admin-gated viewing endpoint; fixed a live data-loss bug (leaderboard was being wiped on every Railway redeploy — now on the persistent volume); fixed the manual "mark as played" screen, which had been completely non-functional since song mode was retired; playlist name is now optional in Standard mode. ⚠️ Code shipped and live on Railway; on-device testing (PWA install checklist, cross-browser pass, an Android Chrome rendering issue, the "How to Play" video) is still pending — see `DEV_PLAN_pandora-bingo.md` for the session-by-session detail and current testing status.
 > **v12.1.0** — PWA support: installable on iOS/Android home screen, standalone display (no browser chrome); hand-rolled manifest + service worker (not vite-plugin-pwa — hit a workbox-build build bug on Railway); Wake Lock keeps host screen on during mic detection; background-reminder notification alerts host when mic detection pauses on tab backgrounding. ⚠️ Needs on-device testing before considered done — see PWA section below.
 > **v12.0.0** — Song mode retired (artist-only); genre picker replaced by playlist name field; AI/iTunes pool → static shuffled Top 200 pool; DJ Battle separate host target + penalty mode; Spotify whitelist detection with auto-fallback to mic; default source mic; 60-min default time. ✅
@@ -14,7 +15,9 @@
 
 A real-time multiplayer music prediction game. Pick songs or artists you think will play — first to match wins. Designed to run on phones and any modern browser — no app install required.
 
-## 🔥 Active Sprint — Beta-Readiness (Target: Public Beta by December 2026)
+## 🔥 Active Sprint — Beta-Readiness (Target: Public Beta by ~June 2027)
+
+> **Timeline note (2026-11-27):** the public-beta target was postponed 6 months (was December 2026). See `DEV_PLAN_pandora-bingo.md`.
 
 **Status:** Sessions 1–6 are all code-complete and live on Railway. This is a separate, near-term track from the Planned Rewrite below — it's about widening testing on the *current* Railway-hosted PWA (no app store, no real accounts, no prize infrastructure), not the store-ready rewrite. The December beta target does not depend on any decision in the Planned Rewrite section.
 
@@ -198,6 +201,8 @@ Local dev is unchanged — `bash start.sh` runs Vite on 5174 with a proxy to 300
 
 **Standard** — Pick 5 artists you predict will play. First to match all 5 wins. Playlist name is optional in this mode — see Design Decisions.
 
+**Party** — Fast and social, designed to be the centerpiece at a party while still able to take a back seat. Players pick from the artists on the playlist that's actually playing (when Spotify-seeded), so picks keep coming up and everyone scores often (default target 3). A shared **Board** (default tab, visible to all) shows every picked artist, but *who* picked each one stays hidden until it plays — then the tile lights up and reveals who had it. Party mode deliberately does **not** end on reaching the target: it runs until the host ends it, then the top score wins, so the music is never cut off mid-song.
+
 **Newlywed Bingo** — A social prediction mode. Players try to win on their own picks while secretly sabotaging others by guessing which artists they chose.
 
 **Gong Show Bingo** — A chaotic sabotage mode. Pick 10 artists to score points and 5 secret gong artists to cancel other players' points. Duplicate gongers cancel each other and both lose a point. Optional blind mode hides picks until each song plays.
@@ -298,7 +303,7 @@ Pandora Bingo is installable to the home screen on iOS and Android, launching fu
 - `client/public/sw.js` — minimal hand-written service worker: pass-through `fetch` handler (satisfies installability criteria without caching anything — this is live multiplayer state, not offline content), `notificationclick` handler to focus the app
 - Registered manually in `client/src/main.jsx`
 
-**Icons** are a placeholder set (`client/public/icons/`) in the app's existing navy/cyan/gold theme — swap for real branding anytime, same filenames/sizes (192, 512, maskable variants, apple-touch-icon).
+**Icons** are a placeholder set (`client/public/icons/`) still in the **old** navy/cyan/gold palette — they were not regenerated for the "Prime Time '74" reskin, so they no longer match the in-app look. Swap for real '74-styled branding anytime, same filenames/sizes (192, 512, maskable variants, apple-touch-icon).
 
 **Installing:**
 - **Android (Chrome)** — look for an install icon in the address bar, or ⋮ menu → "Install app". No automatic banner is guaranteed; depends on Chrome's engagement heuristics.
@@ -333,7 +338,7 @@ All game modes use **artist mode only**. Song mode has been retired. DJ Battle i
 
 ### Artist Suggestion Pool
 
-The pick screen shows 50 randomly selected artists from a static pool of ~200 broadly popular cross-genre artists, shuffled fresh each room. This gives players a starting point (hidden behind a "Show suggested artists" toggle, default off, so the screen doesn't open cluttered); the search is always available for anyone not in the pool. The playlist name is not currently used to shape this pool — see Design Decisions. Future: pool seeded from actual Spotify playlist tracks or internal game history.
+When the host connects Spotify and picks one of their playlists, the pick pool is **seeded from that playlist's actual artists** (`spotify.getPlaylistArtists` → `seedArtistPool` in `server/index.js`), so players can only pick artists that are genuinely on the playlist that will play (as of v13.0.0). Without a chosen playlist, the pool falls back to 50 randomly selected artists from a static ~200-artist cross-genre list, shuffled fresh each room. Either way it's a starting point (hidden behind a "Show suggested artists" toggle, default off, so the screen doesn't open cluttered); search is always available for anyone not in the pool. The free-text playlist *name* still doesn't shape the pool — only a selected Spotify playlist does. (Internal game-history seeding remains a possible future addition.)
 
 ### Win Conditions
 
@@ -411,9 +416,9 @@ Host setup state saved to sessionStorage before OAuth redirect and restored on r
 
 **Artist-only mode** — Song mode has been retired. All game modes use artist mode exclusively. `room.pickMode` is hardcoded to `'artists'` server-side. Song mode code is commented out for potential future re-enablement.
 
-**Playlist name replaces genre, but doesn't shape the pool yet** — The genre picker has been retired. The host names their playlist instead, and it's displayed to players on the pick screen. `getDynamicPool()` (`server/dynamic-songs.js`) currently returns a shuffled static pool regardless of the playlist name — the name isn't functionally wired to pool generation yet, which is why it's now optional in Standard mode (Newlywed, Gong Show, and DJ Battle still require it since they surface it to players directly, independent of whether it shapes the pool). Worth remembering if pool generation is ever revisited — the requirement could be reinstated everywhere at that point.
+**A selected Spotify playlist now seeds the pool; the free-text name still doesn't** — The genre picker was retired; the host names their playlist (shown to players) and, separately, can pick an actual Spotify playlist from a dropdown. As of v13.0.0 a chosen Spotify playlist (`playlistId`) seeds the pool from its real artists via `seedArtistPool()` (`server/index.js`). The free-text playlist *name* is still not wired to pool generation — `getDynamicPool()` (`server/dynamic-songs.js`) returns a shuffled static pool regardless of the name, which is why the name is optional in Standard mode (Newlywed, Gong Show, and DJ Battle still require it since they surface it to players directly).
 
-**Static artist pool** — The pick screen suggestion pool is 50 randomly selected artists from a hardcoded list of ~200 broadly popular cross-genre artists, shuffled fresh per room. AI and iTunes pool generation were retired due to poor relevance. Future: pool seeded from actual Spotify playlist tracks or historical game data.
+**Static artist pool is now the fallback** — When no Spotify playlist is selected, the pick suggestion pool is 50 randomly selected artists from a hardcoded ~200-artist cross-genre list, shuffled fresh per room (AI and iTunes pool generation were retired due to poor relevance). When a Spotify playlist **is** selected, the pool is seeded from that playlist's real artists instead (v13.0.0) — see "Dynamic artist pool" above. Historical-game-data seeding remains a possible future addition.
 
 **No server-side stats database** — Earlier revisions of this README described a `server/stats-db.js` SQLite database (`better-sqlite3`, artist/song pick and match counts, `/api/stats/*` endpoints) and a `STATS_DB_PATH` env var. That was never actually built — there's no `stats-db.js` anywhere in this repo's git history. The only real "stats" feature is the client-side, localStorage-only AudD call-stats panel described under Music Sources. If a real server-side stats database is ever built, this is the section to update.
 
@@ -491,17 +496,21 @@ Host setup state saved to sessionStorage before OAuth redirect and restored on r
 pandora-bingo/
   server/
     index.js           Express + Socket.io entry; /api/config, /api/audd/identify,
-                       /api/itunes/search, /api/spotify/search, /api/leaderboard,
-                       /api/feedback (POST + admin-gated GET); serves client/dist in
-                       prod; Spotify polling source-gated; DJ Battle host
-                       auto-confirmed on start; Spotify OAuth whitelist error
-                       detection + redirect; every socket handler wrapped for
-                       crash-safe error logging (wrapHandler)
+                       /api/itunes/search, /api/spotify/search, /api/spotify/playlists,
+                       /api/leaderboard, /api/feedback (POST + admin-gated GET); serves
+                       client/dist in prod; seedArtistPool (seeds the pick pool from a
+                       chosen Spotify playlist, else static fallback); Spotify polling
+                       source-gated; game:party_reveal broadcast; DJ Battle host
+                       auto-confirmed on start; Spotify OAuth whitelist error detection
+                       + redirect; every socket handler wrapped for crash-safe error
+                       logging (wrapHandler)
     game.js            Room state, player management, scoring; all game modes;
+                       Party (playSongParty — reveal-on-play, no auto-end);
                        DJ Battle (playSongDJBattle, endGameDJBattle, djHostTarget,
                        djPenaltyEnabled, djPenaltyAmount, hostScore);
                        artist-only matching; removePlayer (explicit leave, distinct
-                       from a dropped connection); song mode commented out
+                       from a dropped connection); playlistId on the room; song mode
+                       commented out
     dataDir.js         Resolves the persistent-data directory (Railway volume when
                        mounted, falls back to server/ for local dev); one-time
                        migration for data left at the old ephemeral location
@@ -515,7 +524,9 @@ pandora-bingo/
                        name-based identity; win tracking
     feedback.js        In-app bug reports (JSON, volume-aware via dataDir.js); no auth
                        on submission, admin-key-gated viewing
-    spotify.js         Spotify OAuth, now-playing polling, searchTracks, searchArtists
+    spotify.js         Spotify OAuth, now-playing polling, searchTracks, searchArtists,
+                       getUserPlaylists, getPlaylistArtists (unique artists from a
+                       playlist, used to seed the pick pool)
     leaderboard.json   Auto-generated; persistent player stats (not committed; lives on
                        the Railway volume in production, server/ locally)
     feedback.json      Auto-generated; submitted bug reports (not committed; same
@@ -531,7 +542,14 @@ pandora-bingo/
                             of truth used by both HomeScreen and LobbyScreen so the
                             copy can't drift out of sync between host setup and Lobby
       socket.js              Socket.io client with aggressive reconnection settings
-      index.css               Base styles
+      index.css               Reset + button appearance-reset + animations (themed
+                            colors/body/motifs moved to theme.css)
+      theme.css               "Prime Time '74" skin system: --pb-* CSS-variable token
+                            blocks keyed by data-theme (prime74 default + neon),
+                            themed body/sunburst, .wood/.bulbs/.shadow3 motifs
+      theme.js                var()-backed C/GC token objects (imported by the
+                            inline-styled components, replacing the old 6 duplicated
+                            color blocks), T/MODE_THEME/SKINS, getTheme()/setTheme()
       hooks/
         useWakeLock.js        Keeps host screen awake while mic detection is listening;
                               re-acquires on visibility return (OS auto-releases on hide)
@@ -540,12 +558,12 @@ pandora-bingo/
                               "return to the app" reminder during AudD mic detection
       components/
         HomeScreen.jsx        Name entry, host setup; playlist name field (optional in
-                              Standard mode, required elsewhere); mic detection as
-                              default source; Spotify whitelist error detection +
-                              disabled card; DJ Battle settings (host target, penalty
-                              mode, penalty amount — collapsed behind an "Advanced"
-                              toggle); artist-only mode; mode copy sourced from
-                              gameModeInfo.js
+                              Standard mode, required elsewhere); Spotify playlist
+                              picker (seeds the pick pool from the chosen playlist);
+                              mic detection as default source; Spotify whitelist error
+                              detection + disabled card; DJ Battle settings (collapsed
+                              behind an "Advanced" toggle); artist-only mode; mode copy
+                              from gameModeInfo.js; host-facing "App theme" skin dropdown
         LobbyScreen.jsx       Room code display, player list, mode badge + one-line
                               description (sourced from gameModeInfo.js, same copy
                               the host saw during setup), start + solo start buttons
@@ -580,7 +598,8 @@ pandora-bingo/
       sw.js                  Minimal hand-written service worker — pass-through fetch
                               handler, notificationclick focus handler
       icons/                 PWA icon set: 192/512 + maskable variants, apple-touch-icon
-                              (placeholder art in the app's navy/cyan/gold theme)
+                              (placeholder art in the OLD navy/cyan palette — not
+                              regenerated for the '74 reskin, so now mismatched)
     index.html              iOS standalone meta tags, manifest link, apple-touch-icon
     package.json            vite + @vitejs/plugin-react in dependencies (not devDependencies)
                             so Railway build succeeds with NODE_ENV=production

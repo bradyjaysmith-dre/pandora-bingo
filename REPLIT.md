@@ -1,5 +1,11 @@
 # Deploying Pandora Bingo on Replit
 
+> **⚠️ Legacy / unmaintained (noted 2026-11-27).** Production now deploys to
+> **Railway** (`https://pandora-bingo.up.railway.app`, auto-deploys on push to
+> `main`) — see `pandora-bingo-CLAUDE.md` and `README_pandora-bingo.md`. This
+> Replit guide is kept only as an alternative path and hasn't been re-verified
+> against the current app; some details below may be out of date.
+
 ## One-time setup
 
 ### 1. Create a new Replit
@@ -65,6 +71,6 @@ Share that link. **No Tailscale needed** — anyone with the link can join.
 ## Local dev (unchanged)
 
 ```bash
-bash start.sh        # starts Vite dev server (port 5174) + Express (port 3002)
+bash start.sh        # starts Vite dev server (port 5174) + Express (port 3009)
 bash start.sh stop   # stops both
 ```
