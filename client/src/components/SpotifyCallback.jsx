@@ -63,7 +63,7 @@ export default function SpotifyCallback({ onConnected }) {
     card: { background:'#3A2418', borderRadius:12, padding:32, textAlign:'center', maxWidth:380, width:'100%', margin:16 },
     icon: { fontSize:48, marginBottom:16 },
     title: { fontSize:20, fontWeight:700, color:'#FFF1D6', marginBottom:8 },
-    sub: { fontSize:14, color:'#B89B6E' },
+    sub: { fontSize:14, color:'#8A6A50' },
     errorBox: {
       marginTop:12, padding:'12px 14px', borderRadius:8,
       background: isWhitelistError ? 'rgba(242,107,29,0.08)' : 'rgba(242,182,50,0.08)',

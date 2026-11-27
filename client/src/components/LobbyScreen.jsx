@@ -15,7 +15,7 @@ const C = {
   gold:     '#F2B632',
   magenta:  '#E83F7A',
   text:     '#FFF1D6',
-  muted:    '#B89B6E',
+  muted:    '#8A6A50',
   indigo:   '#4F86D9',
 };
 
@@ -28,12 +28,12 @@ export default function LobbyScreen({ room, playerId, isHost }) {
   const s = {
     wrap: { display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: 16 },
     card: {
-      borderRadius: 14,
+      borderRadius: 16,
       padding: 28,
       width: '100%',
       maxWidth: 500,
-      border: `1px solid ${C.border}`,
-      boxShadow: `0 0 32px rgba(43,179,177,0.06), 0 8px 32px rgba(0,0,0,0.6)`,
+      border: `3px solid ${C.gold}`,
+      boxShadow: `0 6px 0 #1C1009, 0 12px 26px rgba(0,0,0,0.5)`,
     },
     heading: {
       fontFamily: "'Shrikhand', cursive",
@@ -94,14 +94,14 @@ export default function LobbyScreen({ room, playerId, isHost }) {
     // Buttons
     btn: {
       width: '100%', padding: '14px 20px', borderRadius: 999,
-      border: `2px solid ${C.text}`,
+      border: `3px solid ${C.text}`,
       cursor: 'pointer',
       background: C.magenta,
       color: C.text,
       fontWeight: 800, fontSize: 15,
       fontFamily: "'Nunito', sans-serif",
       letterSpacing: 0.5,
-      boxShadow: '4px 4px 0 0 #1C1009',
+      boxShadow: '0 5px 0 #7A1E40',
     },
     btnDisabled: {
       width: '100%', padding: '13px 20px', borderRadius: 8,

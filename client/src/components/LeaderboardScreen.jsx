@@ -12,7 +12,7 @@ const C = {
   magenta:  '#E83F7A',
   green:    '#5E8C2A',
   text:     '#FFF1D6',
-  muted:    '#B89B6E',
+  muted:    '#8A6A50',
   indigo:   '#4F86D9',
 };
 
@@ -42,9 +42,9 @@ export default function LeaderboardScreen({ onBack }) {
     card: {
       width: '100%',
       maxWidth: 700,
-      borderRadius: 14,
-      border: `1px solid ${C.border}`,
-      boxShadow: `0 0 32px rgba(43,179,177,0.06), 0 8px 32px rgba(0,0,0,0.6)`,
+      borderRadius: 16,
+      border: `3px solid ${C.amber}`,
+      boxShadow: `0 6px 0 #1C1009, 0 12px 26px rgba(0,0,0,0.5)`,
       overflow: 'hidden',
     },
     header: {

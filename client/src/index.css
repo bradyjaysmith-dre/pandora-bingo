@@ -18,8 +18,8 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: repeating-conic-gradient(from 0deg at 50% 36%, #2E1A10 0deg 6deg, #24160F 6deg 12deg);
-  opacity: 0.55;
+  background: repeating-conic-gradient(from 0deg at 50% -10%, #2F1D13 0 5deg, #24160F 5deg 10deg);
+  opacity: 0.6;
 }
 
 input, select, button, textarea { font-family: inherit; }
@@ -63,9 +63,9 @@ button {
   border-radius: inherit;
   pointer-events: none;
   background-image:
-    radial-gradient(circle at center, #FFF1D6 0 2px, #F2B632 2px 3.5px, transparent 4.5px),
-    radial-gradient(circle at center, #FFF1D6 0 2px, #F2B632 2px 3.5px, transparent 4.5px),
-    radial-gradient(circle at center, #FFF1D6 0 2px, #F2B632 2px 3.5px, transparent 4.5px),
+    radial-gradient(circle at center, #FFF1D6 0 2px, #FFD23F 2px 3.5px, transparent 4.5px),
+    radial-gradient(circle at center, #FFF1D6 0 2px, #FFD23F 2px 3.5px, transparent 4.5px),
+    radial-gradient(circle at center, #FFF1D6 0 2px, #FFD23F 2px 3.5px, transparent 4.5px),
     radial-gradient(circle at center, #FFF1D6 0 2px, #F2B632 2px 3.5px, transparent 4.5px);
   background-position: 0 0, 0 100%, 0 0, 100% 0;
   background-size: 20px 20px;

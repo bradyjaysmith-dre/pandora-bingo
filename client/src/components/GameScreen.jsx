@@ -104,12 +104,12 @@ function NewlywedCard({ me, room, playerId, isArtistMode }) {
         </div>
       )}
       <div style={{marginBottom:16}}>
-        <div style={nwS.sectionHeader}><span style={{...nwS.sectionLabel,color:'#4F86D9'}}>Main picks</span><span style={{fontSize:11,color:'#B89B6E'}}>{me.picks.filter(p=>isMainMatched(p)).length} / {room.matchTarget} matched</span></div>
+        <div style={nwS.sectionHeader}><span style={{...nwS.sectionLabel,color:'#4F86D9'}}>Main picks</span><span style={{fontSize:11,color:'#8A6A50'}}>{me.picks.filter(p=>isMainMatched(p)).length} / {room.matchTarget} matched</span></div>
         <div style={s.grid}>{(me.picks||[]).map((pick,i) => { const matched=isMainMatched(pick); return <div key={i} style={s.song(matched)}><div style={s.songTitle(matched)}>{matched?'✓ ':''}{isArtistMode?pick.name:pick.title}</div>{!isArtistMode&&<div style={s.songArtist(matched)}>{pick.artist}</div>}</div>; })}</div>
       </div>
       {(me.backups||[]).length > 0 && (
         <div style={{marginBottom:16}}>
-          <div style={nwS.sectionHeader}><span style={{...nwS.sectionLabel,color:'#F2B632'}}>Backups</span><span style={{fontSize:11,color:'#B89B6E'}}>{backupsPlayed} played</span></div>
+          <div style={nwS.sectionHeader}><span style={{...nwS.sectionLabel,color:'#F2B632'}}>Backups</span><span style={{fontSize:11,color:'#8A6A50'}}>{backupsPlayed} played</span></div>
           <div style={s.grid}>{(me.backups||[]).map((pick,i) => { const played=isBackupPlayed(pick); return <div key={i} style={{...s.song(false),border:played?'1px solid #6B4A1A':'1px solid #5A3A28',background:played?'#1C1009':'#3A2418'}}><div style={{...s.songTitle(false),color:played?'#F2B632':'#C9B08A'}}>{played?'✓ ':''}{isArtistMode?pick.name:pick.title}</div>{!isArtistMode&&<div style={s.songArtist(false)}>{pick.artist}</div>}</div>; })}</div>
         </div>
       )}
@@ -121,7 +121,7 @@ function NewlywedCard({ me, room, playerId, isArtistMode }) {
       )}
       {(me.guesses||[]).length > 0 && (
         <div style={{marginBottom:16}}>
-          <div style={nwS.sectionHeader}><span style={{...nwS.sectionLabel,color:'#E83F7A'}}>🔒 Secret guesses</span><span style={{fontSize:11,color:'#B89B6E'}}>{me.guessHits||0} hit</span></div>
+          <div style={nwS.sectionHeader}><span style={{...nwS.sectionLabel,color:'#E83F7A'}}>🔒 Secret guesses</span><span style={{fontSize:11,color:'#8A6A50'}}>{me.guessHits||0} hit</span></div>
           {(me.guesses||[]).map((pick,i) => { const hit=isGuessHit(pick); return <div key={i} style={nwS.guessRow(hit)}><span style={{fontSize:13,fontWeight:600,color:hit?'#A6CE6E':'#FFF1D6'}}>{isArtistMode?pick.name:pick.title}</span><span style={nwS.guessBadge(hit)}>{hit?'Hit!':'Watching...'}</span></div>; })}
         </div>
       )}
@@ -196,7 +196,7 @@ function GongShowCard({ me, room, isArtistMode }) {
                 <div style={{fontSize:13,fontWeight:600,color,marginBottom:2}}>
                   {gonged ? '🔔 GONGED — ' : matched ? '✓ ' : ''}{isArtistMode ? pick.name : pick.title}
                 </div>
-                {!isArtistMode && <div style={{fontSize:12,color:'#B89B6E'}}>{pick.artist}</div>}
+                {!isArtistMode && <div style={{fontSize:12,color:'#8A6A50'}}>{pick.artist}</div>}
               </div>
             );
           })}
@@ -364,7 +364,7 @@ const GC = {
   red:     '#F26B1D',
   redDim:  'rgba(242,107,29,0.12)',
   text:    '#FFF1D6',
-  muted:   '#B89B6E',
+  muted:   '#8A6A50',
   indigo:  '#4F86D9',
 };
 
@@ -396,7 +396,7 @@ function cardStyles() {
 // predicted *artist* as played, not a song from a static pool.
 function ManualMarkGrid({ predictedArtists, playedSongs, compact }) {
   if (predictedArtists.length === 0) {
-    return <div style={{fontSize:12,color:'#B89B6E'}}>No artists picked yet.</div>;
+    return <div style={{fontSize:12,color:'#8A6A50'}}>No artists picked yet.</div>;
   }
   const itemStyle = (played) => ({
     padding: compact ? '8px 10px' : '10px 12px', borderRadius: 8,
@@ -838,7 +838,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
         const names = scorers.map(e => e.playerName).join(', ');
         addToast(`🎉 ${artist} played — ${names} had it!`, '#2BB3B1');
       } else {
-        addToast(`🎵 ${artist} played — nobody had it`, '#B89B6E');
+        addToast(`🎵 ${artist} played — nobody had it`, '#8A6A50');
       }
     });
 
@@ -1220,12 +1220,12 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
               )}
               {room.playedSongs.length > 0 && (
                 <div>
-                  <div style={{fontSize:12,color:'#B89B6E',marginBottom:6}}>Auto-detected:</div>
+                  <div style={{fontSize:12,color:'#8A6A50',marginBottom:6}}>Auto-detected:</div>
                   <div style={s.playedList}>{room.playedSongs.map((song,i) => <span key={i} style={s.playedChip}>{song.title} — {song.artist}</span>)}</div>
                 </div>
               )}
               <details style={{marginTop:12}}>
-                <summary style={{fontSize:12,color:'#B89B6E',cursor:'pointer',userSelect:'none',marginBottom:8}}>
+                <summary style={{fontSize:12,color:'#8A6A50',cursor:'pointer',userSelect:'none',marginBottom:8}}>
                   ⚠️ Artist not detected? Tap to mark manually
                 </summary>
                 <div style={{fontSize:12,color:'#6B4A34',marginBottom:8}}>Use this if Spotify auto-detection misses a song (common on iOS).</div>
@@ -1425,7 +1425,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
               </div>
               {auddLog.length > 0 && (
                 <div style={{marginBottom:12}}>
-                  <div style={{fontSize:12,color:'#B89B6E',marginBottom:6}}>Auto-detected this session:</div>
+                  <div style={{fontSize:12,color:'#8A6A50',marginBottom:6}}>Auto-detected this session:</div>
                   <div style={s.playedList}>
                     {auddLog.map((song,i) => (
                       <span key={i} style={s.playedChip}>{song.title} — {song.artist}</span>
@@ -1436,7 +1436,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
 
               {/* ── Manual fallback ── */}
               <details style={{marginTop:4}}>
-                <summary style={{fontSize:12,color:'#B89B6E',cursor:'pointer',userSelect:'none',marginBottom:8}}>
+                <summary style={{fontSize:12,color:'#8A6A50',cursor:'pointer',userSelect:'none',marginBottom:8}}>
                   Artist not detected? Mark manually
                 </summary>
                 <div style={{fontSize:12,color:'#6B4A34',marginBottom:8}}>Tap an artist to mark it played without mic detection.</div>
@@ -1445,11 +1445,11 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
             </>
           ) : (
             <>
-              <div style={{fontSize:13,color:'#B89B6E',marginBottom:8}}>Click an artist to mark it as played</div>
+              <div style={{fontSize:13,color:'#8A6A50',marginBottom:8}}>Click an artist to mark it as played</div>
               <ManualMarkGrid predictedArtists={predictedArtists} playedSongs={room.playedSongs} />
               {room.playedSongs.length > 0 && (
                 <div>
-                  <div style={{fontSize:12,color:'#B89B6E',marginTop:12,marginBottom:6}}>Played:</div>
+                  <div style={{fontSize:12,color:'#8A6A50',marginTop:12,marginBottom:6}}>Played:</div>
                   <div style={s.playedList}>{room.playedSongs.map((song,i) => <span key={i} style={s.playedChip}>{song.artist}</span>)}</div>
                 </div>
               )}

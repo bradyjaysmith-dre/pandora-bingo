@@ -249,7 +249,7 @@ export default function App() {
     const GC = {
       bg: '#24160F', panel: '#3A2418', border: '#5A3A28',
       cyan: '#2BB3B1', amber: '#F2B632', red: '#F26B1D',
-      text: '#FFF1D6', muted: '#B89B6E',
+      text: '#FFF1D6', muted: '#8A6A50',
     };
     return (
       <div style={{

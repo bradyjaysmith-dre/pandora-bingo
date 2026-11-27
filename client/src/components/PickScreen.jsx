@@ -92,12 +92,12 @@ function SearchPicker({ roomCode, musicSource, pool, selected, onToggle, limit, 
   const s = {
     searchWrap: { position: 'relative', marginBottom: 12 },
     searchInput: { width: '100%', padding: '10px 14px 10px 36px', borderRadius: 8, background: '#24160F', color: '#FFF1D6', border: `1px solid ${accentColor}55`, fontSize: 14, boxSizing: 'border-box', outline: 'none' },
-    searchIcon: { position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', fontSize: 15, color: '#B89B6E', pointerEvents: 'none' },
-    clearBtn: { position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#B89B6E', cursor: 'pointer', fontSize: 16, padding: '0 2px', lineHeight: 1 },
+    searchIcon: { position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', fontSize: 15, color: '#8A6A50', pointerEvents: 'none' },
+    clearBtn: { position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#8A6A50', cursor: 'pointer', fontSize: 16, padding: '0 2px', lineHeight: 1 },
     hint: { fontSize: 12, color: '#6B4A34', marginBottom: 10, textAlign: 'center' },
     toggleRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '6px 2px', marginBottom: 10 },
     toggleLabel: { fontSize: 13, color: '#C9B08A', fontWeight: 600 },
-    searching: { fontSize: 12, color: '#B89B6E', textAlign: 'center', padding: '12px 0' },
+    searching: { fontSize: 12, color: '#8A6A50', textAlign: 'center', padding: '12px 0' },
     error: { fontSize: 12, color: '#F26B1D', textAlign: 'center', padding: '8px 0' },
     scrollPane: { maxHeight: 280, overflowY: 'auto', marginBottom: 16, paddingRight: 2 },
     grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 8 },
@@ -111,7 +111,7 @@ function SearchPicker({ roomCode, musicSource, pool, selected, onToggle, limit, 
     thumb: { width: 32, height: 32, borderRadius: 4, objectFit: 'cover', flexShrink: 0, background: '#5A3A28' },
     textWrap: { minWidth: 0 },
     itemTitle: (sel) => ({ fontSize: 13, fontWeight: 600, color: sel ? accentColor : '#FFF1D6', marginBottom: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }),
-    itemSub: { fontSize: 11, color: '#B89B6E', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+    itemSub: { fontSize: 11, color: '#8A6A50', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
     noResults: { fontSize: 13, color: '#6B4A34', textAlign: 'center', padding: '20px 0' },
   };
 
@@ -340,7 +340,7 @@ function NewlywedPickScreen({ room, isHost, unconfirmedCount }) {
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
         <span style={{ fontSize: 16, fontWeight: 700, color: cfg.color }}>{cfg.label}</span>
-        <span style={{ fontSize: 12, color: '#B89B6E' }}>Step {cfg.step} of 3</span>
+        <span style={{ fontSize: 12, color: '#8A6A50' }}>Step {cfg.step} of 3</span>
       </div>
 
       {phase === 'guesses' && (
@@ -444,7 +444,7 @@ function GongShowPickScreen({ room, isHost, unconfirmedCount }) {
         ].map(tab => (
           <div
             key={tab.id}
-            style={{ flex: 1, padding: '10px 0', borderRadius: 8, border: `1px solid ${phase === tab.id ? tab.color : '#5A3A28'}`, background: phase === tab.id ? tab.color + '22' : '#24160F', color: phase === tab.id ? tab.color : '#B89B6E', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'center' }}
+            style={{ flex: 1, padding: '10px 0', borderRadius: 8, border: `1px solid ${phase === tab.id ? tab.color : '#5A3A28'}`, background: phase === tab.id ? tab.color + '22' : '#24160F', color: phase === tab.id ? tab.color : '#8A6A50', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'center' }}
             onClick={() => setPhase(tab.id)}
           >
             {tab.label}
@@ -503,17 +503,17 @@ function sharedStyles(footerClearance = 100) {
   return {
     wrap: { maxWidth: 700, margin: '0 auto', padding: 16, paddingTop: 20, paddingBottom: `calc(${footerClearance}px + env(safe-area-inset-bottom))` },
     title: { fontSize: 22, fontWeight: 700, color: '#FFF1D6', marginBottom: 2 },
-    sub: { fontSize: 13, color: '#B89B6E', marginBottom: 2 },
+    sub: { fontSize: 13, color: '#8A6A50', marginBottom: 2 },
     predictionNote: { fontSize: 11, color: '#6B4A34', fontStyle: 'italic', marginBottom: 14 },
     btn: (ready, color) => ({
       width: '100%', padding: '12px 20px', borderRadius: 8, border: 'none',
       cursor: ready ? 'pointer' : 'not-allowed',
       background: ready ? color : '#5A3A28',
-      color: ready ? '#FFF1D6' : '#B89B6E',
+      color: ready ? '#FFF1D6' : '#8A6A50',
       fontWeight: 700, fontSize: 15,
     }),
     summaryBox: { background: '#24160F', borderRadius: 8, padding: '10px 14px', marginBottom: 10, border: '1px solid #5A3A28' },
-    summaryLabel: { fontSize: 11, fontWeight: 700, color: '#B89B6E', textTransform: 'uppercase', marginBottom: 6 },
+    summaryLabel: { fontSize: 11, fontWeight: 700, color: '#8A6A50', textTransform: 'uppercase', marginBottom: 6 },
     chip: (color) => ({ display: 'inline-block', padding: '3px 10px', borderRadius: 12, fontSize: 12, background: color + '22', color, border: `1px solid ${color}66`, margin: '2px 3px' }),
   };
 }
@@ -576,7 +576,7 @@ function GraceOverlay({ seconds }) {
           color: seconds <= 10 ? '#E83F7A' : '#F2B632',
           textShadow:`0 0 20px ${seconds <= 10 ? 'rgba(232,63,122,0.8)' : 'rgba(242,182,50,0.8)'}`,
           lineHeight:1 }}>{seconds}</div>
-        <div style={{ fontSize:13, color:'#B89B6E', marginTop:8 }}>seconds to finish picking</div>
+        <div style={{ fontSize:13, color:'#8A6A50', marginTop:8 }}>seconds to finish picking</div>
         <div style={{ fontSize:11, color:'#6B4A34', marginTop:4 }}>Your current picks will be locked in automatically</div>
       </div>
     </div>
@@ -638,7 +638,7 @@ function DJBattlePickScreen({ room, playerId, isHost, unconfirmedCount }) {
             {room.playlistHint && <div style={{ fontSize: 13, color: '#C9B08A' }}>{room.playlistHint}</div>}
           </div>
         )}
-        <div style={{ padding: '12px 14px', borderRadius: 8, background: '#24160F', border: '1px solid #5A3A28', color: '#B89B6E', fontSize: 13 }}>
+        <div style={{ padding: '12px 14px', borderRadius: 8, background: '#24160F', border: '1px solid #5A3A28', color: '#8A6A50', fontSize: 13 }}>
           Waiting for players to confirm their picks…
         </div>
         <PickFooter isHost={isHost} unconfirmedCount={unconfirmedCount} />
