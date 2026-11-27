@@ -355,3 +355,18 @@ Ad hoc feature build for a family game night (not a numbered session). Dre's goa
 ### 2026-11-27 — Public beta postponed 6 months
 
 Dre postponed the public-beta target from December 2026 to ~June 2027. No scope change — the Sessions 1–6 build pass is done, and the remaining work (Android Chrome scaling bug, the Android "Join Room does nothing" repro, the "How to Play" video/GIF, and the on-device/PWA verification backlog) all still stands. This entry only records the deadline move so the next session doesn't treat December as live. Updated the **Goal** line and added a timeline note at the top of the plan.
+
+### 2026-11-27 — "Prime Time '74" reskin + theme system + host skin switcher
+
+A multi-step visual overhaul (not a numbered session), all on `main`, all deployed to Railway and confirmed live via bundle-hash checks. Commits in order: `4931b79` (reskin), `5b5cd63` (refinements), `f04bdb6` (theme system), `5a7496f` (per-screen theming), `beb3976` (skin dropdown). Visual-only throughout — layout, z-index, safe-area padding, and the Session-1 button appearance reset were deliberately left untouched.
+
+**Shipped:**
+- **Prime Time '74 reskin.** New warm 1970s game-show palette (espresso `#24160F` bg, gold/pink/tangerine/aqua/blue accents), Shrikhand (titles) / Righteous (room codes + labels) / Nunito 800 (buttons) via Google Fonts, pink-pill primary CTA, sunburst backdrop, marquee `.bulbs` on the home title, `.wood` panels. Replaced the old navy/cyan/gold "neon" look as default.
+- **Refinements** (folded in from Dre's "70s Game Show Look" design board, decompressed out of a saved claude.ai artifact): color-matched **straight-down solid shadows** (`0 5–6px 0 <darker shade>` per element), **3px** gold/cream borders, warmer muted `#8A6A50`, top-anchored sunburst, brighter `#FFD23F` bulbs.
+- **Theme system (switchable skins).** `client/src/theme.css` (`--pb-*` token blocks, one `:root` per skin) + `client/src/theme.js` (var-backed `C`/`GC` replacing the 6 duplicated per-component color blocks, plus `T`/`MODE_THEME`/`SKINS`/`getTheme`/`setTheme`). Skins switch via `data-theme` on `<html>`; `main.jsx` applies the saved skin before paint; persisted to `localStorage['pandora_theme']`. Two skins: `prime74` (default) + `neon` (old look). Mode accents remapped: standard=gold, party=aqua, newlywed=pink, gongshow=orange, djbattle=blue.
+- **Full per-screen coverage.** Swept every inline hex literal (incl. PickScreen/EndScreen/GameScreen interiors) to `var(--pb-*)`; translucent fills → `rgba(var(--pb-<accent>-rgb), A)`; inline shadows → `var(--pb-shadow-*)`; tokenized `gameModeInfo` accents (mode-card bg logic still matches since both sides are the same `var()` string). A skin switch now re-colors the **entire** app.
+- **Host-facing skin dropdown.** "App theme (this device)" `<select>` in the Game Settings form; changing it applies the skin instantly and persists.
+
+**Verified:** `npm run build` green at each step; exhaustive residual-hex grep (none left but Spotify brand `#1DB954`); every referenced `var(--pb-*)` confirmed defined; neon defines all 51 color/shadow/rgb tokens (fonts intentionally shared). All five deploys confirmed live on Railway via bundle-hash + marker checks. **Not visually eyeballed on a real device by Claude** (no screenshot capability here) — Dre to confirm the look on a phone.
+
+**Open follow-ups:** broadcast the host's chosen skin to all players in a room (needs room-state + socket event; currently per-device only); per-skin fonts (neon shares the '74 typefaces); more skins (now a one-block add in `theme.css` + `SKINS`). Architecture now documented in `pandora-bingo-CLAUDE.md` → "Theming" and "Game modes & music→picks link".

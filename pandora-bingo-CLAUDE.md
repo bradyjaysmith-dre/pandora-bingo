@@ -51,9 +51,12 @@ the full decision log and open questions.
   doesn't use the Coherence Suite's shared-auth convention)
 
 ## Stack — confirmed
-- **Frontend:** React + Vite, inline styles, dark theme (navy/cyan/gold
-  "retro TV" aesthetic) — same conventions as the Coherence Suite, but this
-  app isn't actually one of those five.
+- **Frontend:** React + Vite, inline styles, dark theme. As of 2026-11-27 the
+  look is **"Prime Time '74"** — a warm 1970s game-show skin (espresso brown
+  bg, gold/pink/tangerine/aqua/blue accents, Shrikhand/Righteous/Nunito fonts,
+  solid color-matched offset shadows, marquee bulbs, sunburst backdrop). The
+  old navy/cyan/gold "retro TV" neon look is retired as the default but still
+  exists as the selectable **"neon"** skin. See "Theming" below.
 - **Backend:** Node + Express + Socket.io, CommonJS.
 - **Database: none.** Game state lives entirely in server memory (rooms are
   ephemeral, gone on process restart). The only persistent data is
@@ -69,6 +72,44 @@ the full decision log and open questions.
   2026-09-22 — those files had been silently writing to the ephemeral
   container filesystem and getting wiped on every deploy. Fixed; see the
   DEV_PLAN delivery log for that date.
+
+## Theming (CSS-variable skin system, added 2026-11-27)
+- **Single source of truth:** `client/src/theme.css` (the `--pb-*` CSS variable
+  tokens, one `:root` block per skin) + `client/src/theme.js` (var-backed `C`/`GC`
+  token objects that the inline-styled components import, plus `T`, `MODE_THEME`,
+  `SKINS`, and `getTheme()`/`setTheme()`). The 6 old per-component `C`/`GC` color
+  blocks were deleted in favor of importing from `theme.js`.
+- **How skins switch:** a skin = one block of `--pb-*` vars keyed by a
+  `data-theme` attribute on `<html>`. `main.jsx` applies the saved skin before
+  paint; `setTheme(id)` (exported from `theme.js`, also on `window.setPbTheme`)
+  flips `data-theme` + persists to `localStorage['pandora_theme']`. Because the
+  inline styles reference `var(--pb-*)` strings (and translucent fills use
+  `rgba(var(--pb-<accent>-rgb), A)`), changing the attribute re-colors the whole
+  app live with no rebuild. **Every** screen is tokenized — Pick/End/Game
+  included — so a switch covers everything.
+- **Two skins today:** `prime74` (default) and `neon` (the old look; neon
+  currently shares the '74 fonts — per-skin fonts not done yet). Add a skin by
+  adding a `:root[data-theme="x"]` block in `theme.css` + an entry in `SKINS`.
+- **Host-facing switcher:** an "App theme (this device)" `<select>` in the Game
+  Settings form (HomeScreen). Per-device only — it does NOT broadcast the host's
+  skin to other players in the room (that's an open follow-up).
+- **Constraints honored:** visual-only; layout, z-index stacking, safe-area
+  padding, and the Session-1 `button { appearance: none }` reset (in `index.css`)
+  were deliberately left untouched throughout.
+
+## Game modes & music→picks link
+- **Modes:** `standard`, `party`, `newlywed`, `gongshow`, `djbattle` (in
+  `server/game.js`; copy/accents in `client/src/gameModeInfo.js`). **Party mode**
+  (added 2026-11-27) is casual/social: a shared pick Board where every picked
+  artist is visible but who picked it stays hidden until it plays, reveal-on-play
+  celebration, and it does NOT end on reaching the target (host ends it; winner by
+  top score).
+- **Playlist-seeded picks (2026-11-27):** when the host connects Spotify and picks
+  one of their playlists, the artist pick pool is seeded from that playlist's real
+  artists (`spotify.getPlaylistArtists` → `seedArtistPool` in `server/index.js`),
+  so players can only pick artists that are actually on tonight's playlist and
+  their picks reliably come up. Falls back to the static shuffled pool
+  (`server/dynamic-songs.js`) when no playlist is chosen.
 
 ## Known Issues / Open Items
 - No dedicated security audit findings on record for this app (past audits
