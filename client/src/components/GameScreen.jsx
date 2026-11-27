@@ -534,7 +534,7 @@ function SpotifyJamPlayerBanner({ link }) {
 // ─── Main GameScreen ──────────────────────────────────────────────────────────
 
 export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowPlaying }) {
-  const [tab, setTab] = useState('card');
+  const [tab, setTab] = useState(room.gameMode === 'party' ? 'board' : 'card');
   const [toasts, setToasts] = useState([]); // { id, message, color }
 
   // Sound tracking refs
@@ -833,7 +833,16 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
       }
     });
 
-    return () => { socket.off('game:wildcards'); socket.off('game:gong_events'); socket.off('game:dj_events'); };
+    socket.on('game:party_reveal', ({ artist, scorers }) => {
+      if (scorers && scorers.length > 0) {
+        const names = scorers.map(e => e.playerName).join(', ');
+        addToast(`🎉 ${artist} played — ${names} had it!`, '#22d3ee');
+      } else {
+        addToast(`🎵 ${artist} played — nobody had it`, '#64748b');
+      }
+    });
+
+    return () => { socket.off('game:wildcards'); socket.off('game:gong_events'); socket.off('game:dj_events'); socket.off('game:party_reveal'); };
   }, []);
 
   // ─── Sound effects based on room state changes ───────────────────────────
@@ -903,6 +912,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
   const isNewlywed = room.gameMode === 'newlywed';
   const isGongShow = room.gameMode === 'gongshow';
   const isDJBattle = room.gameMode === 'djbattle';
+  const isParty = room.gameMode === 'party';
 
   // Every artist any confirmed player predicted — used by the manual
   // click-to-mark-played UI below. Song mode is retired, so room.songPool
@@ -1037,11 +1047,60 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
       )}
 
       <div style={s.tabs}>
+        {isParty && <button style={s.tab(tab==='board')} onClick={() => setTab('board')}>Board</button>}
         <button style={s.tab(tab==='card')} onClick={() => setTab('card')}>My card</button>
         <button style={s.tab(tab==='scores')} onClick={() => setTab('scores')}>Scores</button>
         {isHost && <button style={s.tab(tab==='summary')} onClick={() => setTab('summary')}>Picks</button>}
         {isHost && <button style={s.tab(tab==='host')} onClick={() => setTab('host')}>{isSpotifyMode ? 'Host (Spotify)' : isAuddMode ? 'Host (Mic)' : isDJBattle ? 'Host (DJ)' : 'Host controls'}</button>}
       </div>
+
+      {tab === 'board' && isParty && (() => {
+        // Shared pick board: every picked artist shown as a tile, but WHO picked
+        // each one stays secret until it plays. revealedPicks is set server-side
+        // on play, so it's the source of truth for "this artist has come up".
+        const boardMap = new Map(); // key -> { name, pickers:[], revealed }
+        room.players.forEach(p => (p.picks || []).forEach(pick => {
+          const key = pick.id || pick.name;
+          const e = boardMap.get(key) || { name: pick.name, pickers: [], revealed: false };
+          if (!e.pickers.includes(p.name)) e.pickers.push(p.name);
+          boardMap.set(key, e);
+        }));
+        room.players.forEach(p => (p.revealedPicks || []).forEach(r => {
+          const e = boardMap.get(r.id || r.name);
+          if (e) e.revealed = true;
+        }));
+        // Stable alphabetical order so the board doesn't reshuffle on every reveal.
+        const tiles = [...boardMap.values()].sort((a, b) => a.name.localeCompare(b.name));
+        const revealedCount = tiles.filter(t => t.revealed).length;
+        return (
+          <div>
+            <div style={{ fontSize:13, color:GC.muted, marginBottom:12 }}>
+              {tiles.length === 0
+                ? 'No picks on the board yet.'
+                : `${revealedCount} of ${tiles.length} picked artists have played. Who picked each one stays secret until it plays.`}
+            </div>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(140px, 1fr))', gap:8 }}>
+              {tiles.map(t => (
+                <div key={t.name} style={{
+                  padding:'10px 12px', borderRadius:10,
+                  background: t.revealed ? 'rgba(34,211,238,0.12)' : GC.alt,
+                  border: `1px solid ${t.revealed ? 'rgba(34,211,238,0.5)' : GC.border}`,
+                  opacity: t.revealed ? 1 : 0.9,
+                }}>
+                  <div style={{ fontSize:14, fontWeight:700, color: t.revealed ? '#67e8f9' : GC.text }}>
+                    {t.revealed ? '🎉 ' : ''}{t.name}
+                  </div>
+                  <div style={{ fontSize:11, color:GC.muted, marginTop:4 }}>
+                    {t.revealed
+                      ? `Picked by ${t.pickers.join(', ')}`
+                      : `${t.pickers.length} player${t.pickers.length === 1 ? '' : 's'} picked this`}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       {tab === 'card' && me && (
         isGongShow ? <GongShowCard me={me} room={room} isArtistMode={isArtistMode} /> :

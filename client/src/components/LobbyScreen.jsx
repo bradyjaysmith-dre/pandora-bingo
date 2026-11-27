@@ -139,12 +139,15 @@ export default function LobbyScreen({ room, playerId, isHost }) {
 
         <div style={s.meta}>
           <span style={s.metaBadge}>{room.genre}</span>
-          <span style={s.metaBadge}>{room.matchTarget} {room.gameMode === 'gongshow' ? 'pts' : 'matches'} to win</span>
+          {room.gameMode === 'party'
+            ? <span style={s.metaBadge}>Top score wins</span>
+            : <span style={s.metaBadge}>{room.matchTarget} {room.gameMode === 'gongshow' ? 'pts' : 'matches'} to win</span>}
           <span style={s.metaBadge}>{room.timeLimit} min</span>
           {room.pickMode === 'artists' && <span style={s.metaBadge}>Artist mode</span>}
           {room.gameMode === 'newlywed' && <span style={{ ...s.metaBadge, color: C.amber, borderColor: 'rgba(255,179,71,0.3)', background: C.amberDim }}>🎯 Newlywed</span>}
           {room.gameMode === 'gongshow' && <span style={{ ...s.metaBadge, color: '#f87171', borderColor: 'rgba(239,68,68,0.3)', background: 'rgba(239,68,68,0.1)' }}>🔔 Gong Show</span>}
           {room.gameMode === 'djbattle' && <span style={{ ...s.metaBadge, color: '#a855f7', borderColor: 'rgba(168,85,247,0.3)', background: 'rgba(168,85,247,0.1)' }}>🎧 DJ Battle</span>}
+          {room.gameMode === 'party' && <span style={{ ...s.metaBadge, color: '#22d3ee', borderColor: 'rgba(34,211,238,0.3)', background: 'rgba(34,211,238,0.1)' }}>🎉 Party</span>}
         </div>
 
         {GAME_MODES[room.gameMode] && (

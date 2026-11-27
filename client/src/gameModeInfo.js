@@ -7,6 +7,12 @@ export const GAME_MODES = {
     accent: '#00d4ff',
     description: 'Pick 5 songs or artists you predict will play. First to match wins.',
   },
+  party: {
+    label: 'Party',
+    accent: '#22d3ee',
+    isNew: true,
+    description: 'Fast and social. Pick artists from the playlist that’s actually playing, so your picks keep coming up. Everyone sees the pick board — but who picked each artist stays secret until it plays.',
+  },
   newlywed: {
     label: 'Newlywed Bingo',
     accent: '#ffb347',

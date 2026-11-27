@@ -324,7 +324,7 @@ export default function App() {
           {error}
         </div>
       )}
-      {screen === 'home' && <HomeScreen spotifyConnected={!!spotifyTokens} onLeaderboard={() => navigateTo('leaderboard')} />}
+      {screen === 'home' && <HomeScreen spotifyConnected={!!spotifyTokens} spotifyAccessToken={spotifyTokens?.accessToken} onLeaderboard={() => navigateTo('leaderboard')} />}
       {screen === 'leaderboard' && <LeaderboardScreen onBack={() => navigateTo('home')} />}
       {screen === 'lobby' && <LobbyScreen room={room} playerId={playerId} isHost={isHost} />}
       {screen === 'pick' && <PickScreen room={room} playerId={playerId} isHost={isHost} graceSecondsLeft={graceSecondsLeft} />}

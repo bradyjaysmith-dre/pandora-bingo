@@ -18,7 +18,7 @@ function makePlayer(id, name) {
   };
 }
 
-function createRoom({ hostId, hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount }) {
+function createRoom({ hostId, hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount }) {
   const code = Math.random().toString(36).slice(2, 8).toUpperCase();
   const room = {
     code, hostId, matchTarget, timeLimit,
@@ -28,6 +28,9 @@ function createRoom({ hostId, hostName, matchTarget, timeLimit, musicSource, gam
     blindMode: blindMode || false,
     // Playlist name used by all modes (replaces genre for pool generation)
     playlistName: playlistName || '',
+    // Spotify playlist id (when the host picked a real playlist) — used to seed
+    // the artist pool from the playlist's actual tracks so picks reliably hit.
+    playlistId: playlistId || null,
     // DJ Battle fields
     djPickCount: djPickCount || 5,
     playlistHint: playlistHint || '',
@@ -97,7 +100,7 @@ function removePlayer(code, playerId) {
   return { room };
 }
 
-function resetRoom(code, { matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount }) {
+function resetRoom(code, { matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount }) {
   const room = getRoom(code);
   if (!room) return { error: 'Room not found' };
   room.matchTarget = matchTarget;
@@ -108,6 +111,8 @@ function resetRoom(code, { matchTarget, timeLimit, musicSource, gameMode, blindM
   room.blindMode = blindMode || false;
   room.djPickCount = djPickCount || 5;
   room.playlistName = playlistName || '';
+  // Preserve the existing playlist on replay if the reset didn't supply one.
+  room.playlistId = (playlistId !== undefined) ? (playlistId || null) : room.playlistId;
   room.playlistHint = playlistHint || '';
   room.djHostTarget = djHostTarget || 10;
   room.djPenaltyEnabled = djPenaltyEnabled || false;
@@ -275,11 +280,36 @@ function playSong(code, songTitle, songArtist, songData) {
   if (room.gameMode === 'newlywed') return playSongNewlywed(room, song);
   if (room.gameMode === 'gongshow') return playSongGongShow(room, song);
   if (room.gameMode === 'djbattle') return playSongDJBattle(room, song);
+  if (room.gameMode === 'party') return playSongParty(room, song);
 
   recalcScores(room);
   const winner = room.players.find(p => p.confirmed && p.score >= room.matchTarget);
   if (winner) { room.winner = winner; room.phase = 'ended'; }
   return { room, winner: winner || null };
+}
+
+// Party mode: casual, high-engagement. Picks are seeded from the real playlist
+// so matches happen often. Every player who picked the played artist scores +1
+// (pick-based, same as standard) and that pick is REVEALED — party mode hides
+// who picked each artist until it plays, so each play is a little reveal moment.
+// Deliberately does NOT end on reaching matchTarget: the party keeps going until
+// the host wraps it up, so the music/vibe is never cut off mid-song. endGame()
+// then picks the winner by top score.
+function playSongParty(room, song) {
+  recalcScores(room);
+  const scorers = [];
+  room.players.forEach(p => {
+    if (!p.confirmed) return;
+    const pick = (p.picks || []).find(pk => songMatchesPick(song, pk, room.pickMode));
+    if (!pick) return;
+    const key = pick.id || pick.name;
+    const already = (p.revealedPicks || []).some(r => (r.id || r.name) === key);
+    if (!already) {
+      p.revealedPicks = [...(p.revealedPicks || []), pick];
+      scorers.push({ playerId: p.id, playerName: p.name });
+    }
+  });
+  return { room, winner: null, partyEvents: { artist: song.artist, title: song.title, scorers } };
 }
 
 function playSongNewlywed(room, song) {

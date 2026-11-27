@@ -241,7 +241,11 @@ function StandardPickScreen({ room, isHost, unconfirmedCount }) {
     <div style={s.wrap}>
       <div style={s.title}>Pick your {LIMIT} artists</div>
       <div style={s.sub}>{room.playlistName ? `Playlist: ${room.playlistName}` : 'Artist mode'}</div>
-      <div style={s.predictionNote}>Predictions only — your picks don't control what plays.</div>
+      {room.playlistId ? (
+        <div style={{ ...s.predictionNote, color: '#67e8f9' }}>These artists are all on tonight's playlist — your picks will come up as it plays.</div>
+      ) : (
+        <div style={s.predictionNote}>Predictions only — your picks don't control what plays.</div>
+      )}
 
       <ProgressDots count={picks.length} limit={LIMIT} color="#6366f1" />
       <SelectedChips picks={picks} onRemove={(item) => toggle(item)} accentColor="#6366f1" limit={LIMIT} />

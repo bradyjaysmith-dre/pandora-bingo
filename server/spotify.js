@@ -91,6 +91,38 @@ async function getUserPlaylists(accessToken) {
   }));
 }
 
+// Pull every track from a playlist and collapse to the unique set of artists
+// on it, as { id, name }. Used to seed the pick pool so that every artist a
+// player can pick is actually on the playlist that will play — which makes
+// picks reliably hit instead of being predictions over an unrelated shuffle.
+// Pages through 100 at a time (the API max per request).
+async function getPlaylistArtists(accessToken, playlistId) {
+  spotifyApi.setAccessToken(accessToken);
+  const byId = new Map();
+  let offset = 0;
+  const pageSize = 100;
+  // Hard cap at 1000 tracks (10 pages) so a giant playlist can't hang room setup.
+  for (let page = 0; page < 10; page++) {
+    const data = await spotifyApi.getPlaylistTracks(playlistId, {
+      offset,
+      limit: pageSize,
+      fields: 'items(track(artists(id,name))),total',
+    });
+    const items = (data.body && data.body.items) || [];
+    items.forEach(it => {
+      const track = it && it.track;
+      if (!track || !track.artists) return;
+      track.artists.forEach(a => {
+        if (a && a.id && a.name && !byId.has(a.id)) byId.set(a.id, { id: a.id, name: a.name });
+      });
+    });
+    offset += pageSize;
+    const total = (data.body && data.body.total) || 0;
+    if (offset >= total || items.length === 0) break;
+  }
+  return [...byId.values()];
+}
+
 // Future: Last.fm integration hook
 // async function getLastFmNowPlaying(username, apiKey) {
 //   const url = `https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${username}&api_key=${apiKey}&format=json&limit=1`;
@@ -101,4 +133,4 @@ async function getUserPlaylists(accessToken) {
 //   return { title: track.name, artist: track.artist['#text'] };
 // }
 
-module.exports = { getAuthUrl, handleCallback, refreshToken, getCurrentTrack, getUserPlaylists, searchTracks, searchArtists };
+module.exports = { getAuthUrl, handleCallback, refreshToken, getCurrentTrack, getUserPlaylists, getPlaylistArtists, searchTracks, searchArtists };

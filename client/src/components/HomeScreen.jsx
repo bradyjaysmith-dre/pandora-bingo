@@ -41,7 +41,7 @@ function StageCurtains() {
   );
 }
 
-export default function HomeScreen({ spotifyConnected, onLeaderboard }) {
+export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLeaderboard }) {
   const [mode, setMode] = useState('home');
   const [name, setName] = useState('');
   const [roomCode, setRoomCode] = useState('');
@@ -56,6 +56,11 @@ export default function HomeScreen({ spotifyConnected, onLeaderboard }) {
   const [djPickCount, setDjPickCount] = useState(5);
   const [playlistName, setPlaylistName] = useState('');
   const [playlistHint, setPlaylistHint] = useState('');
+  // Spotify playlist picker — seeds the artist pool from the real playlist so picks reliably hit
+  const [playlistId, setPlaylistId] = useState(null);
+  const [playlists, setPlaylists] = useState([]);
+  const [playlistsLoading, setPlaylistsLoading] = useState(false);
+  const [playlistsError, setPlaylistsError] = useState(null);
   const [djHostTarget, setDjHostTarget] = useState(10);
   const [djPenaltyEnabled, setDjPenaltyEnabled] = useState(false);
   const [djPenaltyAmount, setDjPenaltyAmount] = useState(1.0);
@@ -69,6 +74,21 @@ export default function HomeScreen({ spotifyConnected, onLeaderboard }) {
       .then(cfg => setSpotifyAvailable(!!cfg.spotifyAvailable))
       .catch(() => setSpotifyAvailable(false));
   }, []);
+
+  // Load the host's Spotify playlists once connected on the Spotify source, so
+  // they can pick which playlist drives the pick pool.
+  useEffect(() => {
+    if (musicSource !== 'spotify' || !spotifyAccessToken) { setPlaylists([]); return; }
+    let cancelled = false;
+    setPlaylistsLoading(true);
+    setPlaylistsError(null);
+    fetch(`/api/spotify/playlists?access_token=${encodeURIComponent(spotifyAccessToken)}`)
+      .then(r => r.ok ? r.json() : Promise.reject(new Error('Could not load playlists')))
+      .then(list => { if (!cancelled) setPlaylists(Array.isArray(list) ? list : []); })
+      .catch(() => { if (!cancelled) setPlaylistsError('Could not load your playlists — you can still start without one.'); })
+      .finally(() => { if (!cancelled) setPlaylistsLoading(false); });
+    return () => { cancelled = true; };
+  }, [musicSource, spotifyAccessToken]);
 
   // Restore host settings saved before Spotify OAuth redirect
   useEffect(() => {
@@ -244,13 +264,14 @@ export default function HomeScreen({ spotifyConnected, onLeaderboard }) {
     // isn't actually driven by it yet (dynamic-songs.js just returns a
     // shuffled static pool regardless of name). Other modes still require it:
     // DJ Battle and Newlywed/Gong Show show/use the name more directly.
-    if (gameMode !== 'standard' && !playlistName.trim()) { alert('Enter a playlist name'); return; }
+    if (gameMode !== 'standard' && gameMode !== 'party' && !playlistName.trim()) { alert('Enter a playlist name'); return; }
     if (musicSource === 'spotify' && !spotifyConnected) { alert('Connect your Spotify account first'); return; }
     const resolvedSource = (musicSource === 'spotify' && !spotifyAvailable) ? 'manual' : musicSource;
     socket.emit('host:create', {
       hostName: name.trim(), matchTarget, timeLimit,
       musicSource: resolvedSource, gameMode, blindMode,
       djPickCount, playlistName: playlistName.trim(), playlistHint: playlistHint.trim(),
+      playlistId: resolvedSource === 'spotify' ? playlistId : null,
       djHostTarget, djPenaltyEnabled, djPenaltyAmount,
     });
   };
@@ -336,6 +357,17 @@ export default function HomeScreen({ spotifyConnected, onLeaderboard }) {
         <div style={s.gameModeCard(gameMode === 'standard', GAME_MODES.standard.accent)} onClick={() => setGameMode('standard')}>
           <div style={s.gameModeTitle(gameMode === 'standard', GAME_MODES.standard.accent)}>{GAME_MODES.standard.label}</div>
           <div style={s.gameModeSub}>{GAME_MODES.standard.description}</div>
+        </div>
+
+        <div
+          style={s.gameModeCard(gameMode === 'party', GAME_MODES.party.accent)}
+          onClick={() => { setGameMode('party'); setMatchTarget(3); }}
+        >
+          <div style={s.gameModeTitle(gameMode === 'party', GAME_MODES.party.accent)}>
+            {GAME_MODES.party.label}
+            <span style={s.badge('rgba(34,211,238,0.15)', GAME_MODES.party.accent, 'rgba(34,211,238,0.4)')}>NEW</span>
+          </div>
+          <div style={s.gameModeSub}>{GAME_MODES.party.description}</div>
         </div>
 
         <div
@@ -515,10 +547,35 @@ export default function HomeScreen({ spotifyConnected, onLeaderboard }) {
             {musicSource === 'spotify' && !spotifyNotWhitelisted && (
               <div style={{ marginBottom: 16 }}>
                 {spotifyConnected ? (
-                  <div style={s.spotifyBadge}>
-                    <span style={{ fontSize: 16 }}>✓</span>
-                    <span style={s.spotifyBadgeText}>Spotify connected</span>
-                  </div>
+                  <>
+                    <div style={s.spotifyBadge}>
+                      <span style={{ fontSize: 16 }}>✓</span>
+                      <span style={s.spotifyBadgeText}>Spotify connected</span>
+                    </div>
+                    {/* Playlist picker — seeds the pick pool from the playlist's real artists */}
+                    <label style={{ ...s.label, marginTop: 12 }}>Playlist for this game <span style={{ color: C.muted, fontWeight: 400, textTransform: 'none', fontSize: 10 }}>(recommended)</span></label>
+                    <select
+                      style={{ ...s.input, cursor: 'pointer' }}
+                      value={playlistId || ''}
+                      onChange={e => {
+                        const id = e.target.value || null;
+                        setPlaylistId(id);
+                        const p = playlists.find(pl => pl.id === id);
+                        if (p) setPlaylistName(p.name);
+                      }}
+                    >
+                      <option value="">{playlistsLoading ? 'Loading your playlists…' : '— No playlist (random artist pool) —'}</option>
+                      {playlists.map(p => (
+                        <option key={p.id} value={p.id}>{p.name}{p.trackCount ? ` (${p.trackCount})` : ''}</option>
+                      ))}
+                    </select>
+                    <div style={{ fontSize: 11, color: C.muted, marginTop: 6, lineHeight: 1.5 }}>
+                      {playlistId
+                        ? 'Players will pick from the artists actually on this playlist, so their picks are guaranteed to come up as it plays.'
+                        : 'Pick the playlist you’ll actually play. Without one, players pick from a generic artist pool that may not match what plays.'}
+                    </div>
+                    {playlistsError && <div style={{ fontSize: 11, color: '#fca5a5', marginTop: 6 }}>{playlistsError}</div>}
+                  </>
                 ) : (
                   <button style={s.btnSpotify} onClick={connectSpotify}>Connect Spotify</button>
                 )}

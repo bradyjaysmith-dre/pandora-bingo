@@ -284,9 +284,9 @@ io.on('connection', (socket) => {
   });
 
   // ── Create room ──────────────────────────────────────────────────────────
-  wrapHandler(io, socket, 'host:create', ({ hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount }) => {
+  wrapHandler(io, socket, 'host:create', ({ hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount }) => {
     const hostId = uuidv4();
-    const room = game.createRoom({ hostId, hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount });
+    const room = game.createRoom({ hostId, hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount });
     socket.join(room.code);
     socket.data.roomCode = room.code;
     socket.data.playerId = hostId;
@@ -304,32 +304,21 @@ io.on('connection', (socket) => {
     if (musicSource === 'audd') startAuddPolling(room.code);
     // Register host in leaderboard
     lb.getOrCreate(hostName);
-    // Kick off async artist pool generation from playlist name — silent fail
-    getDynamicPool(playlistName).then(({ artists }) => {
-      const r = game.getRoom(room.code);
-      if (r) {
-        r.artistPool = artists;
-        socket.emit('room:pool_updated', { songPool: [], artistPool: artists });
-      }
-    }).catch(() => {});
+    // Kick off async artist pool generation — seed from the real Spotify
+    // playlist when one was picked, else the static shuffled pool. Silent fail.
+    seedArtistPool(room.code, playlistName, playlistId).catch(() => {});
   });
 
   // ── Reset room for new game ──────────────────────────────────────────────
-  wrapHandler(io, socket, 'host:reset', ({ matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount }) => {
+  wrapHandler(io, socket, 'host:reset', ({ matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount }) => {
     const { roomCode } = socket.data;
     stopSpotifyPolling(roomCode);
-    const result = game.resetRoom(roomCode, { matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount });
+    const result = game.resetRoom(roomCode, { matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount });
     if (result.error) { socket.emit('error', { message: result.error }); return; }
     io.to(roomCode).emit('room:reset', { room: result.room });
     console.log('Room reset:', roomCode, 'playlist:', playlistName);
-    // Regenerate artist pool from new playlist name
-    getDynamicPool(playlistName).then(({ artists }) => {
-      const r = game.getRoom(roomCode);
-      if (r) {
-        r.artistPool = artists;
-        socket.emit('room:pool_updated', { songPool: [], artistPool: artists });
-      }
-    }).catch(() => {});
+    // Regenerate artist pool — seed from the Spotify playlist if one is set.
+    seedArtistPool(roomCode, playlistName, playlistId).catch(() => {});
   });
 
   // ── Join ─────────────────────────────────────────────────────────────────
@@ -631,9 +620,41 @@ function broadcastSongResult(roomCode, result, songTitle) {
   if (result.djEvents && result.djEvents.length > 0) {
     io.to(roomCode).emit('game:dj_events', { events: result.djEvents, song: songTitle });
   }
+  if (result.partyEvents) {
+    io.to(roomCode).emit('game:party_reveal', { ...result.partyEvents, song: songTitle });
+  }
   if (result.winner) {
     recordLeaderboardResults(result.room);
     io.to(roomCode).emit('game:over', { room: result.room });
+  }
+}
+
+// Populate a room's artist pick pool. When the host picked a real Spotify
+// playlist (playlistId) and we have their token, seed from the playlist's
+// actual artists so every pickable artist is genuinely on tonight's playlist
+// — this is what makes picks reliably hit instead of being predictions over
+// an unrelated shuffle. Falls back to the static shuffled pool otherwise.
+async function seedArtistPool(roomCode, playlistName, playlistId) {
+  let artists = null;
+  const tokens = spotifyTokens.get(roomCode);
+  if (playlistId && tokens && tokens.accessToken) {
+    try {
+      const fromPlaylist = await spotify.getPlaylistArtists(tokens.accessToken, playlistId);
+      if (fromPlaylist && fromPlaylist.length) {
+        artists = fromPlaylist;
+        console.log(`[seed] artistPool seeded from playlist ${playlistId}: ${artists.length} artists, room ${roomCode}`);
+      } else {
+        console.warn(`[seed] playlist ${playlistId} returned no artists, falling back to static pool`);
+      }
+    } catch (err) {
+      console.error('[seed] playlist seeding failed, falling back to static pool:', err.message);
+    }
+  }
+  if (!artists) artists = (await getDynamicPool(playlistName)).artists;
+  const r = game.getRoom(roomCode);
+  if (r) {
+    r.artistPool = artists;
+    io.to(roomCode).emit('room:pool_updated', { songPool: [], artistPool: artists });
   }
 }
 
