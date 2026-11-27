@@ -350,6 +350,8 @@ Ad hoc feature build for a family game night (not a numbered session). Dre's goa
 - **No on-device test** of any of this yet (playlist picker, party board reveal on a phone/TV, toast timing). Per the standing testing rule, flagged not claimed.
 - Party mode works with mic/manual sources too, but the seeding + guaranteed-hits benefit only applies with the Spotify playlist picked.
 
+**On-device (partial, 2026-11-27):** Dre ran a **solo** test against the live Railway deploy (commit `235eb60`) — reports it "seems to be working well." Deploy + Spotify env config independently verified from the Railway CLI (service Online, new bundle live, `SPOTIFY_REDIRECT_URI` matches the code path, `CLIENT_ID`/`SECRET` set, `SPOTIFY_ENABLED` defaults on). Still unconfirmed and worth checking in the fuller pre-game test: multi-device play (2+ phones joining), the Board reveal firing for other players (not just self), now-playing auto-detect over a sustained playlist, and behaviour with a large playlist (many seeded artists → pick-screen scroll).
+
 ### 2026-11-27 — Public beta postponed 6 months
 
 Dre postponed the public-beta target from December 2026 to ~June 2027. No scope change — the Sessions 1–6 build pass is done, and the remaining work (Android Chrome scaling bug, the Android "Join Room does nothing" repro, the "How to Play" video/GIF, and the on-device/PWA verification backlog) all still stands. This entry only records the deadline move so the next session doesn't treat December as live. Updated the **Goal** line and added a timeline note at the top of the plan.
