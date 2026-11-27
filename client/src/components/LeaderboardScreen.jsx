@@ -1,20 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
-const C = {
-  bg:       '#24160F',
-  panel:    '#3A2418',
-  panelAlt: '#1C1009',
-  border:   '#5A3A28',
-  cyan:     '#2BB3B1',
-  cyanDim:  'rgba(43,179,177,0.10)',
-  amber:    '#F2B632',
-  amberDim: 'rgba(242,182,50,0.10)',
-  magenta:  '#E83F7A',
-  green:    '#5E8C2A',
-  text:     '#FFF1D6',
-  muted:    '#8A6A50',
-  indigo:   '#4F86D9',
-};
+import { C } from '../theme.js';
 
 const MEDAL = ['🥇', '🥈', '🥉'];
 

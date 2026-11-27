@@ -1,10 +1,5 @@
 import React, { useState } from 'react';
-
-const GC = {
-  panel: '#3A2418', border: '#5A3A28',
-  cyan: '#2BB3B1', amber: '#F2B632', red: '#F26B1D', green: '#5E8C2A',
-  text: '#FFF1D6', muted: '#8A6A50',
-};
+import { GC } from '../theme.js';
 
 // Reachable from every screen (including Home) so a bug can be reported
 // wherever it happens — DEV_PLAN Session 6: beta testers won't be sitting

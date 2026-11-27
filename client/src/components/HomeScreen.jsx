@@ -1,26 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import socket from '../socket.js';
 import { GAME_MODES } from '../gameModeInfo.js';
+import { C } from '../theme.js';
 
 const GENRES = ['Pop', 'Hip-Hop', 'Rock', 'R&B', 'Country', 'Electronic'];
-
-// ─── Retro TV colour tokens ──────────────────────────────────────────────────
-const C = {
-  bg:        '#24160F',
-  panel:     '#3A2418',
-  panelAlt:  '#1C1009',
-  border:    '#5A3A28',
-  cyan:      '#2BB3B1',
-  cyanDim:   'rgba(43,179,177,0.15)',
-  amber:     '#F2B632',
-  amberDim:  'rgba(242,182,50,0.15)',
-  magenta:   '#E83F7A',
-  gold:      '#F2B632',
-  text:      '#FFF1D6',
-  muted:     '#8A6A50',
-  indigo:    '#4F86D9',
-  curtain:   '#5c1a1a',
-};
 
 function StageCurtains() {
   const curtainStyle = (side) => ({
@@ -222,7 +205,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
       border: active ? `2px solid ${accent}` : `1px solid ${C.border}`,
       cursor: 'pointer',
       background: active
-        ? (accent === '#F2B632' ? 'rgba(242,182,50,0.1)' : accent === '#F26B1D' ? 'rgba(242,107,29,0.1)' : 'rgba(43,179,177,0.1)')
+        ? (accent === '#F2B632' ? 'rgba(242,182,50,0.1)' : accent === '#F26B1D' ? 'rgba(242,107,29,0.1)' : accent === '#E83F7A' ? 'rgba(232,63,122,0.1)' : accent === '#4F86D9' ? 'rgba(79,134,217,0.1)' : 'rgba(43,179,177,0.1)')
         : C.panelAlt,
       marginBottom: 8,
       boxShadow: active ? `0 0 10px ${accent}33` : 'none',

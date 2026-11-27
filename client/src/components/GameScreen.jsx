@@ -3,6 +3,7 @@ import socket from '../socket.js';
 import { playHit, playGong, playBackfire, playWildcard, playPenalty, playWin } from '../sounds.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { useNotificationPermission, useAuddBackgroundReminder } from '../hooks/useAuddBackgroundReminder.js';
+import { GC } from '../theme.js';
 
 function formatTime(seconds) {
   if (!seconds && seconds !== 0) return '--:--';
@@ -348,25 +349,6 @@ function PlayedList({ room }) {
 }
 
 // ─── Retro TV colour tokens (game screen) ────────────────────────────────────
-const GC = {
-  bg:      '#24160F',
-  panel:   '#3A2418',
-  alt:     '#1C1009',
-  border:  '#5A3A28',
-  cyan:    '#2BB3B1',
-  cyanDim: 'rgba(43,179,177,0.12)',
-  amber:   '#F2B632',
-  amberDim:'rgba(242,182,50,0.12)',
-  magenta: '#E83F7A',
-  gold:    '#F2B632',
-  green:   '#5E8C2A',
-  greenDim:'rgba(94,140,42,0.12)',
-  red:     '#F26B1D',
-  redDim:  'rgba(242,107,29,0.12)',
-  text:    '#FFF1D6',
-  muted:   '#8A6A50',
-  indigo:  '#4F86D9',
-};
 
 function cardStyles() {
   return {

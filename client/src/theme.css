@@ -1,0 +1,162 @@
+/* =====================================================================
+   Pandora Bingo — theme tokens + skins
+   Imported from main.jsx AFTER index.css so these win ties.
+
+   A "skin" is a block of --pb-* variables. The default :root block is
+   "Prime Time '74". Switch skins by setting data-theme on <html>:
+       document.documentElement.dataset.theme = 'neon'
+   (see main.jsx / window.setPbTheme). Adding a skin = add one block.
+
+   The app's components use inline style objects that reference these via
+   theme.js (C.bg === 'var(--pb-bg)'), so changing data-theme re-colors
+   them live with no rebuild.
+
+   SCOPE: visual only. Do NOT change layout, z-index, safe-area padding,
+   or the Session-1 button appearance reset (that lives in index.css).
+   ===================================================================== */
+
+/* ---------- Skin: Prime Time '74 (default) ---------- */
+:root,
+:root[data-theme="prime74"] {
+  --pb-bg:          #24160F;
+  --pb-bg-ray:      #2F1D13;
+  --pb-panel:       #3A2418;
+  --pb-panel-alt:   #1C1009;
+  --pb-panel-edge:  #5A3A28;
+  --pb-edge-soft:   #6B4A34;
+  --pb-muted:       #8A6A50;
+  --pb-muted-lt:    #C9B08A;
+
+  --pb-cream:       #FFF1D6;
+  --pb-cream-dim:   #E9CFAF;
+  --pb-ink:         #24160F;
+
+  --pb-gold:        #F2B632;
+  --pb-gold-bright: #FFD23F;
+  --pb-orange:      #F26B1D;
+  --pb-orange-lt:   #F9A87A;
+  --pb-pink:        #E83F7A;
+  --pb-pink-lt:     #F39BB8;
+  --pb-aqua:        #2BB3B1;
+  --pb-aqua-lt:     #67E8F9;
+  --pb-blue:        #4F86D9;
+  --pb-blue-lt:     #9DBDF0;
+  --pb-green:       #5E8C2A;
+  --pb-green-lt:    #A6CE6E;
+  --pb-curtain:     #5C1A1A;
+
+  /* translucent accent fills (unified alpha) */
+  --pb-aqua-dim:    rgba(43,179,177,0.12);
+  --pb-gold-dim:    rgba(242,182,50,0.12);
+  --pb-orange-dim:  rgba(242,107,29,0.12);
+  --pb-green-dim:   rgba(94,140,42,0.12);
+  --pb-blue-dim:    rgba(79,134,217,0.12);
+
+  /* solid offset drop shadows (the 70s look) */
+  --pb-shadow-pink:   0 5px 0 #7A1E40;
+  --pb-shadow-gold:   0 5px 0 #8A5A10;
+  --pb-shadow-orange: 0 5px 0 #7A2E12;
+  --pb-shadow-blue:   0 5px 0 #1B3A6B;
+  --pb-shadow-card:   0 6px 0 #1C1009;
+
+  /* type (fonts loaded via <link> in index.html) */
+  --pb-font-display: 'Shrikhand', 'Cooper Black', Georgia, serif;
+  --pb-font-label:   'Righteous', 'Arial Rounded MT Bold', sans-serif;
+  --pb-font-body:    'Nunito', system-ui, sans-serif;
+}
+
+/* ---------- Skin: Neon (the pre-'74 synthwave look) ----------
+   Starter skin that proves switching works. Re-colors the core tokens;
+   the chunky-shadow/motif details follow the inline literals in the
+   per-screen phase, so this is intentionally rough for now. */
+:root[data-theme="neon"] {
+  --pb-bg:          #1A1A2E;
+  --pb-bg-ray:      #232342;
+  --pb-panel:       #12122A;
+  --pb-panel-alt:   #0E0E1E;
+  --pb-panel-edge:  #2A2A4A;
+  --pb-edge-soft:   #3A3A5A;
+  --pb-muted:       #6B7280;
+  --pb-muted-lt:    #9AA2B1;
+
+  --pb-cream:       #E2E8F0;
+  --pb-cream-dim:   #C7CEDB;
+  --pb-ink:         #0E0E1E;
+
+  --pb-gold:        #FFB347;
+  --pb-gold-bright: #FFD700;
+  --pb-orange:      #F87171;
+  --pb-orange-lt:   #FCA5A5;
+  --pb-pink:        #FF6B9D;
+  --pb-pink-lt:     #FFA5C3;
+  --pb-aqua:        #00D4FF;
+  --pb-aqua-lt:     #7FE8FF;
+  --pb-blue:        #818CF8;
+  --pb-blue-lt:     #A5B4FC;
+  --pb-green:       #4ADE80;
+  --pb-green-lt:    #86EFAC;
+  --pb-curtain:     #5C1A1A;
+
+  --pb-aqua-dim:    rgba(0,212,255,0.12);
+  --pb-gold-dim:    rgba(255,179,71,0.12);
+  --pb-orange-dim:  rgba(248,113,113,0.12);
+  --pb-green-dim:   rgba(74,222,128,0.12);
+  --pb-blue-dim:    rgba(129,140,248,0.12);
+
+  --pb-shadow-pink:   0 4px 0 #3A1020;
+  --pb-shadow-gold:   0 4px 0 #3A2A10;
+  --pb-shadow-orange: 0 4px 0 #3A1010;
+  --pb-shadow-blue:   0 4px 0 #1A1F4A;
+  --pb-shadow-card:   0 4px 0 #0A0A18;
+}
+
+/* ---------- Themed page ground ---------- */
+body {
+  background-color: var(--pb-bg);
+  color: var(--pb-cream);
+  font-family: var(--pb-font-body);
+  font-weight: 600;
+}
+
+/* Sunburst backdrop — fixed rays behind content (z-index:-1 keeps it under
+   the app without touching any in-app z-index stacking). */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: repeating-conic-gradient(from 0deg at 50% -10%, var(--pb-bg-ray) 0 5deg, var(--pb-bg) 5deg 10deg);
+  opacity: 0.6;
+}
+
+/* ---------- Motifs (class names kept from the reskin) ---------- */
+
+/* Hard offset drop shadow utility. */
+.shadow3 { box-shadow: var(--pb-shadow-card); }
+
+/* Wood-grain panel background — panel token + a subtle vertical grain so it
+   follows the active skin instead of baking in brown. */
+.wood {
+  background-color: var(--pb-panel);
+  background-image: repeating-linear-gradient(90deg, rgba(0,0,0,0.14) 0 2px, transparent 2px 7px);
+}
+
+/* Marquee lightbulb border — bulbs tiled along each edge only (no mask),
+   so the center never fills over content. Decorative, no layout impact. */
+.bulbs { position: relative; }
+.bulbs::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at center, var(--pb-cream) 0 2px, var(--pb-gold-bright) 2px 3.5px, transparent 4.5px),
+    radial-gradient(circle at center, var(--pb-cream) 0 2px, var(--pb-gold-bright) 2px 3.5px, transparent 4.5px),
+    radial-gradient(circle at center, var(--pb-cream) 0 2px, var(--pb-gold-bright) 2px 3.5px, transparent 4.5px),
+    radial-gradient(circle at center, var(--pb-cream) 0 2px, var(--pb-gold-bright) 2px 3.5px, transparent 4.5px);
+  background-position: 0 0, 0 100%, 0 0, 100% 0;
+  background-size: 20px 20px;
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+}

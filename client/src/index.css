@@ -1,26 +1,11 @@
-/* Prime Time '74 typefaces are loaded via <link> in index.html. */
+/* Reset + non-themed base rules. Palette, fonts, the themed body ground, the
+   sunburst backdrop, and the .wood/.bulbs/.shadow3 motifs all live in
+   theme.css (so they switch with data-theme). Typefaces load via <link> in
+   index.html. */
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-body {
-  font-family: 'Nunito', system-ui, -apple-system, sans-serif;
-  font-weight: 600;
-  background: #24160F;
-  color: #FFF1D6;
-  min-height: 100vh;
-}
-
-/* Sunburst backdrop — fixed rays behind all content (z-index:-1 keeps it under
-   the app without touching any existing in-app z-index stacking). */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: repeating-conic-gradient(from 0deg at 50% -10%, #2F1D13 0 5deg, #24160F 5deg 10deg);
-  opacity: 0.6;
-}
+body { min-height: 100vh; }
 
 input, select, button, textarea { font-family: inherit; }
 
@@ -38,38 +23,6 @@ button {
    existing usages keep working). */
 .orbitron {
   font-family: 'Shrikhand', cursive;
-}
-
-/* ── Prime Time '74 motifs ─────────────────────────────────────────────── */
-
-/* Hard offset drop shadow (game-show signage). */
-.shadow3 { box-shadow: 4px 4px 0 0 #1C1009; }
-
-/* Wood-grain panel background. */
-.wood {
-  background-color: #3A2418;
-  background-image:
-    repeating-linear-gradient(90deg, rgba(0,0,0,0.12) 0 2px, transparent 2px 7px),
-    linear-gradient(180deg, #43291a, #2e1c11);
-}
-
-/* Marquee lightbulb border — bulbs tiled along each edge only (no mask trick,
-   so the center never fills over content). Decorative ::before, no layout impact. */
-.bulbs { position: relative; }
-.bulbs::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background-image:
-    radial-gradient(circle at center, #FFF1D6 0 2px, #FFD23F 2px 3.5px, transparent 4.5px),
-    radial-gradient(circle at center, #FFF1D6 0 2px, #FFD23F 2px 3.5px, transparent 4.5px),
-    radial-gradient(circle at center, #FFF1D6 0 2px, #FFD23F 2px 3.5px, transparent 4.5px),
-    radial-gradient(circle at center, #FFF1D6 0 2px, #F2B632 2px 3.5px, transparent 4.5px);
-  background-position: 0 0, 0 100%, 0 0, 100% 0;
-  background-size: 20px 20px;
-  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
 }
 
 /* Pick hit animation */

@@ -56,7 +56,7 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
     genreBtn: (sel) => ({ padding:'8px 10px', borderRadius:8, border: sel?'2px solid #4F86D9':'1px solid #5A3A28', cursor:'pointer', background: sel?'#223A5E':'#24160F', color: sel?'#9DBDF0':'#C9B08A', fontWeight:600, fontSize:13, textAlign:'center' }),
     row: { display:'flex', gap:10, marginBottom:8 },
     numInput: { flex:1, padding:'8px 10px', borderRadius:8, background:'#24160F', color:'#FFF1D6', border:'1px solid #5A3A28', fontSize:14 },
-    gameModeCard: (active, accent) => ({ padding:'10px 12px', borderRadius:8, border: active?`2px solid ${accent}`:'1px solid #5A3A28', cursor:'pointer', background: active?(accent==='#F2B632'?'#2A1C08':accent==='#F26B1D'?'#241009':'#10302F'):'#24160F', marginBottom:6 }),
+    gameModeCard: (active, accent) => ({ padding:'10px 12px', borderRadius:8, border: active?`2px solid ${accent}`:'1px solid #5A3A28', cursor:'pointer', background: active?(accent==='#F2B632'?'#2A1C08':accent==='#F26B1D'?'#241009':accent==='#E83F7A'?'#24101A':accent==='#4F86D9'?'#223A5E':'#10302F'):'#24160F', marginBottom:6 }),
     gameModeTitle: (active, accent) => ({ fontSize:13, fontWeight:700, color: active?accent:'#FFF1D6', marginBottom:1 }),
     gameModeSub: { fontSize:11, color:'#8A6A50' },
     checkRow: { display:'flex', alignItems:'center', justifyContent:'space-between', padding:'10px 12px', borderRadius:8, background:'#24160F', border:'1px solid #5A3A28', marginBottom:6, cursor:'pointer' },
