@@ -48,6 +48,12 @@ const isProduction = !!(process.env.REPLIT_DEV_DOMAIN || process.env.REPLIT_DOMA
 // Defaults to true so local dev keeps working without extra config.
 const SPOTIFY_ENABLED = process.env.SPOTIFY_ENABLED !== 'false';
 
+// Apple Music confidence gate: drop AudD matches that don't resolve to a real
+// Apple Music track (bootleg/mislabeled fingerprints usually don't), which filters
+// out wrong-artist misattributions on noisy mic input. Default on; flip to 'false'
+// in Railway to disable instantly without a redeploy if it over-drops good matches.
+const AUDD_REQUIRE_APPLE_MUSIC = process.env.AUDD_REQUIRE_APPLE_MUSIC !== 'false';
+
 app.use(cors({
   origin: isProduction ? true : getAllowedOrigins(),
   credentials: true,
@@ -112,8 +118,19 @@ app.post('/api/audd/identify', async (req, res) => {
       if (!audioBuffer.length) return res.status(400).json({ error: 'Empty audio body' });
       const result = await audd.identify(audioBuffer);
       const st = auddUsage.record(roomCode, !!result);
-      console.log(`[audd] room ${roomCode || '?'} call ${st.monthCount}/${st.limit} (day ${st.dayCount}) matched=${!!result}`);
-      res.json({ result }); // result is { title, artist, timecode?, length?, ids? } or null
+      const who = result
+        ? `${result.artist}${result.rawArtist && result.rawArtist !== result.artist ? ` (raw:${result.rawArtist})` : ''} — ${result.title}`
+        : 'none';
+      const apple = result ? (result.hasAppleMusic ? 'yes' : 'no') : '-';
+      console.log(`[audd] room ${roomCode || '?'} call ${st.monthCount}/${st.limit} (day ${st.dayCount}) matched=${who} apple=${apple}`);
+
+      // Apple Music confidence gate (see AUDD_REQUIRE_APPLE_MUSIC above).
+      if (result && AUDD_REQUIRE_APPLE_MUSIC && !result.hasAppleMusic) {
+        console.log(`[audd] room ${roomCode || '?'} GATED (no Apple Music): ${who}`);
+        return res.json({ result: null, gated: true });
+      }
+
+      res.json({ result }); // result is { title, artist, rawArtist, hasAppleMusic, timecode?, length?, ids? } or null
     } catch (err) {
       console.error('AudD identify error:', err.message);
       res.status(500).json({ error: err.message });

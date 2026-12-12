@@ -560,7 +560,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
   const AUDD_MIN_PAUSE_MS = 20000;   // never re-capture sooner than this after a match
   const AUDD_MAX_PAUSE_MS = 360000;  // cap the sleep at 6 min to survive bad length/timecode data
   const AUDD_END_BUFFER_MS = 12000;  // wake ~12s before the estimated song end
-  const AUDD_WAKE_EVERY_TICKS = 4;   // during a sleep, do a wake-check every N interval ticks (~72s) to catch host skips
+  const AUDD_WAKE_EVERY_TICKS = 8;   // during a sleep, do a wake-check every N interval ticks (~144s) to catch host skips (the "New song" button handles deliberate skips instantly)
   const AUDD_SILENCE_RMS = 0.015;    // clips whose average RMS is below this are treated as silence and not sent
 
   const isAuddMode = room && room.musicSource === 'audd';
@@ -771,6 +771,12 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
         setAuddStatus('error');
         if (stopAuddRef.current) stopAuddRef.current();
         return;
+      }
+
+      // Server dropped a low-confidence match (no Apple Music entry → likely a
+      // bootleg/wrong-artist fingerprint). Treated as a miss so a cleaner clip can retry.
+      if (data.gated) {
+        auddDebug('🚧 Low-confidence match dropped (no Apple Music) — waiting for a cleaner clip');
       }
 
       if (data.result && data.result.title && data.result.artist) {

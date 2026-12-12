@@ -24,7 +24,10 @@ function parseTimecode(tc) {
  * Identify a song from a raw audio Buffer (e.g. WebM/Opus from MediaRecorder).
  *
  * Returns a common recognizer-result shape on success, or null on no match / error:
- *   { title, artist, timecode?, length?, ids? }
+ *   { title, artist, rawArtist, hasAppleMusic, timecode?, length?, ids? }
+ *     - artist:        canonical artist (Apple Music's artistName when present, else raw)
+ *     - rawArtist:     AudD's own fingerprint artist label (for diagnostics/logging)
+ *     - hasAppleMusic: whether the match resolved to a real Apple Music track (confidence signal)
  *     - timecode: seconds into the track where the clip matched (from AudD "timecode" "MM:SS")
  *     - length:   track length in seconds (from apple_music.durationInMillis), if available
  *     - ids:      external IDs (currently { appleMusic? }) for future exact matching
@@ -94,18 +97,31 @@ async function identify(audioBuffer) {
           const json = JSON.parse(Buffer.concat(chunks).toString('utf8'));
           if (json.status === 'success' && json.result) {
             const r = json.result;
-            const out = { title: r.title, artist: r.artist };
+            const am = r.apple_music && typeof r.apple_music === 'object' ? r.apple_music : null;
+            const rawArtist = r.artist;
+
+            const out = {
+              title: r.title,
+              // Prefer Apple Music's canonical artist name when present — more
+              // reliable than AudD's raw fingerprint label, which on a noisy clip
+              // can be a bootleg/cover uploader (e.g. "DJ Trump" for a TOP track).
+              artist: (am && am.artistName) || rawArtist,
+              rawArtist,
+              // Whether AudD resolved this match to a real Apple Music track. Used
+              // by the server's Apple Music confidence gate (see index.js).
+              hasAppleMusic: !!am,
+            };
 
             // timecode "MM:SS" (or "HH:MM:SS") → seconds into the track
             const tc = parseTimecode(r.timecode);
             if (tc != null) out.timecode = tc;
 
             // track length (seconds) from Apple Music enrichment, if present
-            const ms = r.apple_music && Number(r.apple_music.durationInMillis);
+            const ms = am && Number(am.durationInMillis);
             if (ms && ms > 0) out.length = Math.round(ms / 1000);
 
             // external IDs for future exact matching (kept out of the match path for now)
-            if (r.apple_music && r.apple_music.id) out.ids = { appleMusic: r.apple_music.id };
+            if (am && am.id) out.ids = { appleMusic: am.id };
 
             resolve(out);
           } else {
