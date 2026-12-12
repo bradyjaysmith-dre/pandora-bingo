@@ -68,6 +68,18 @@ const ALL_ARTISTS = [
   'John Mayer', 'Jack Johnson', 'Jason Mraz', 'Train', 'Matchbox Twenty',
 ].map(name => ({ name }));
 
+// ── Artist alias map ────────────────────────────────────────────────────────────
+// Hand-maintained equivalences for stylized / "& The …" names in the pool where
+// the normalized form (see normalizeArtist in game.js) still won't equal what a
+// recognizer (AudD) returns. Keys and values are both already-NORMALIZED strings
+// (lowercased, diacritics/punctuation stripped, whitespace collapsed, leading
+// "the" dropped). normalizeArtist applies this map as its final step, to BOTH the
+// detected artist and the pick, so either spelling collapses to one canonical form.
+const ARTIST_ALIASES = {
+  'p nk': 'pink',                                  // P!nk (→ "p nk") ↔ Pink
+  'florence and the machine': 'florence the machine', // "+ The Machine" vs "and the Machine"
+};
+
 // ── Shuffle helper ────────────────────────────────────────────────────────────
 function shuffle(arr) {
   const a = [...arr];
@@ -91,4 +103,4 @@ async function getDynamicPool(playlistName) {
   return { songs: [], artists };
 }
 
-module.exports = { getDynamicPool };
+module.exports = { getDynamicPool, ARTIST_ALIASES };

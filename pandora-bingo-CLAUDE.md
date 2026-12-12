@@ -111,6 +111,27 @@ the full decision log and open questions.
   their picks reliably come up. Falls back to the static shuffled pool
   (`server/dynamic-songs.js`) when no playlist is chosen.
 
+## Music source (AudD / Spotify) — current state
+- **AudD is the primary engine** and the only source whose terms allow a public/
+  monetized game. Mic capture loop lives in `client/src/components/GameScreen.jsx`;
+  the server proxy is `server/audd.js` (key stays server-side). As of the
+  2026-12-12 music-source work: clips are ~10s on an ~18s loop with an AnalyserNode
+  silence gate (near-silent clips are skipped, not sent); after a match the client
+  sleeps until ~12s before the song ends using AudD's `timecode` +
+  `apple_music.durationInMillis` (falls back to the old fixed 60s pause when length
+  is unknown), with a "New song →" button + periodic wake-check to catch host skips;
+  artist matching in `server/game.js` is now accent/punctuation-normalized (+ a small
+  alias map in `server/dynamic-songs.js`); and a durable monthly budget guard
+  (`server/audd-usage.js`, persisted to the `/data` volume, `AUDD_MONTHLY_LIMIT` env,
+  default 900 for the $5 tier) returns `{capped:true}` past the cap so the
+  room falls back to Manual. Full rationale + plan: `MUSIC_SOURCE_ASSESSMENT_pandora-bingo.md`.
+- **Spotify is strictly family-only.** Its Developer Policy III.2 bans games, and the
+  25-user Dev-Mode cap can't be lifted for a game, so it can never go public. Gated by
+  `SPOTIFY_ENABLED` (default true for local/family). When false, the Spotify routes
+  (`/auth/spotify*`, `/api/spotify/*`) 404 **server-side** and polling is a no-op — not
+  just UI-hidden. **Public builds must set `SPOTIFY_ENABLED=false`.** Last.fm is parked
+  (non-commercial license, 50k/mo cap).
+
 ## Known Issues / Open Items
 - No dedicated security audit findings on record for this app (past audits
   focused on PTM, Lifestyle Design, and Assemble).

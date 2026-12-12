@@ -9,12 +9,31 @@ const http = require('http');
 
 const AUDD_ENDPOINT = 'https://api.audd.io/';
 
+// Parse AudD's "timecode" ("MM:SS" or "HH:MM:SS") into seconds. Returns null if
+// absent or malformed.
+function parseTimecode(tc) {
+  if (typeof tc !== 'string') return null;
+  const parts = tc.split(':').map(Number);
+  if (parts.some((n) => !Number.isFinite(n))) return null;
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  return null;
+}
+
 /**
  * Identify a song from a raw audio Buffer (e.g. WebM/Opus from MediaRecorder).
- * Returns { title, artist } on success, or null if no match / error.
+ *
+ * Returns a common recognizer-result shape on success, or null on no match / error:
+ *   { title, artist, timecode?, length?, ids? }
+ *     - timecode: seconds into the track where the clip matched (from AudD "timecode" "MM:SS")
+ *     - length:   track length in seconds (from apple_music.durationInMillis), if available
+ *     - ids:      external IDs (currently { appleMusic? }) for future exact matching
+ * timecode + length drive the client's "sleep until near the song's end" loop
+ * (see GameScreen.jsx). Any recognizer added later (e.g. ACRCloud) should return
+ * this same shape so the client timing logic needs no changes.
  *
  * @param {Buffer} audioBuffer
- * @returns {Promise<{title: string, artist: string} | null>}
+ * @returns {Promise<{title:string,artist:string,timecode?:number,length?:number,ids?:object}|null>}
  */
 async function identify(audioBuffer) {
   const apiKey = process.env.AUDD_API_KEY || '';
@@ -32,11 +51,15 @@ async function identify(audioBuffer) {
     );
   }
 
-  // return field — ask for basic song info only
+  // return field — request Apple Music enrichment so the response carries track
+  // length (apple_music.durationInMillis). Apple Music is AudD's own metadata
+  // enrichment (not a direct Apple API call we make) and, unlike the spotify
+  // block, keeps Spotify-sourced metadata off the public path. The base result
+  // still includes title/artist/timecode regardless of this value.
   parts.push(
     `--${boundary}\r\n` +
     `Content-Disposition: form-data; name="return"\r\n\r\n` +
-    `song\r\n`
+    `apple_music\r\n`
   );
 
   // audio file field
@@ -70,10 +93,21 @@ async function identify(audioBuffer) {
         try {
           const json = JSON.parse(Buffer.concat(chunks).toString('utf8'));
           if (json.status === 'success' && json.result) {
-            resolve({
-              title: json.result.title,
-              artist: json.result.artist,
-            });
+            const r = json.result;
+            const out = { title: r.title, artist: r.artist };
+
+            // timecode "MM:SS" (or "HH:MM:SS") → seconds into the track
+            const tc = parseTimecode(r.timecode);
+            if (tc != null) out.timecode = tc;
+
+            // track length (seconds) from Apple Music enrichment, if present
+            const ms = r.apple_music && Number(r.apple_music.durationInMillis);
+            if (ms && ms > 0) out.length = Math.round(ms / 1000);
+
+            // external IDs for future exact matching (kept out of the match path for now)
+            if (r.apple_music && r.apple_music.id) out.ids = { appleMusic: r.apple_music.id };
+
+            resolve(out);
           } else {
             resolve(null);
           }

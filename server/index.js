@@ -9,6 +9,7 @@ const { getGenres, getSongPool, getArtistPool } = require('./songs');
 const game = require('./game');
 const spotify = require('./spotify');
 const audd = require('./audd');
+const auddUsage = require('./audd-usage');
 const lb = require('./leaderboard');
 const feedback = require('./feedback');
 const { getDynamicPool } = require('./dynamic-songs');
@@ -92,6 +93,17 @@ app.get('/api/config', (req, res) => {
 // forwards it to AudD, and returns { title, artist } or { result: null }.
 // The API key never leaves the server.
 app.post('/api/audd/identify', async (req, res) => {
+  const roomCode = (req.query.room || '').toString().toUpperCase() || null;
+
+  // Durable monthly budget guard: refuse once the cap is hit so a forgotten
+  // room can't run up the AudD bill. The client treats `capped` as a signal to
+  // stop auto-detect and fall back to Manual marking (not a transient miss).
+  if (!auddUsage.allowed()) {
+    const st = auddUsage.status();
+    console.warn(`[audd] monthly limit reached (${st.monthCount}/${st.limit}) — refusing room ${roomCode || '?'}`);
+    return res.json({ capped: true, result: null });
+  }
+
   const chunks = [];
   req.on('data', (chunk) => chunks.push(chunk));
   req.on('end', async () => {
@@ -99,7 +111,9 @@ app.post('/api/audd/identify', async (req, res) => {
       const audioBuffer = Buffer.concat(chunks);
       if (!audioBuffer.length) return res.status(400).json({ error: 'Empty audio body' });
       const result = await audd.identify(audioBuffer);
-      res.json({ result }); // result is { title, artist } or null
+      const st = auddUsage.record(roomCode, !!result);
+      console.log(`[audd] room ${roomCode || '?'} call ${st.monthCount}/${st.limit} (day ${st.dayCount}) matched=${!!result}`);
+      res.json({ result }); // result is { title, artist, timecode?, length?, ids? } or null
     } catch (err) {
       console.error('AudD identify error:', err.message);
       res.status(500).json({ error: err.message });
@@ -144,6 +158,16 @@ app.get('/api/artists/:genre', (req, res) => {
   const pool = getArtistPool(req.params.genre);
   if (!pool.length) return res.status(404).json({ error: 'Genre not found' });
   res.json(pool);
+});
+
+// When Spotify is disabled (public builds), every Spotify HTTP route 404s as if
+// it doesn't exist — not just hidden in the UI. Spotify is family-only: its
+// Developer Policy III.2 bans games, so public deployments set SPOTIFY_ENABLED=false.
+// app.use path matching is prefix-based, so these two cover /auth/spotify,
+// /auth/spotify/callback, /api/spotify/playlists and /api/spotify/search.
+app.use(['/auth/spotify', '/api/spotify'], (req, res, next) => {
+  if (!SPOTIFY_ENABLED) return res.status(404).end();
+  next();
 });
 
 app.get('/auth/spotify', (req, res) => {
@@ -489,6 +513,7 @@ io.on('connection', (socket) => {
 
   // ── Spotify ──────────────────────────────────────────────────────────────
   wrapHandler(io, socket, 'host:spotify_connect', async ({ accessToken, refreshToken }) => {
+    if (!SPOTIFY_ENABLED) return; // Spotify is family-only; ignore when disabled
     const { roomCode } = socket.data;
     const key = roomCode || socket.id;
     spotifyTokens.set(key, { accessToken, refreshToken, connectedAt: Date.now(), expiresAt: Date.now() + 3600 * 1000 });
@@ -659,6 +684,7 @@ async function seedArtistPool(roomCode, playlistName, playlistId) {
 }
 
 function startSpotifyPolling(roomCode) {
+  if (!SPOTIFY_ENABLED) return; // family-only; never poll in public builds
   if (nowPlayingIntervals.has(roomCode)) return;
   const roomCheck = game.getRoom(roomCode);
   if (!roomCheck || roomCheck.musicSource !== 'spotify') return;

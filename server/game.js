@@ -1,4 +1,5 @@
 const { v4: uuidv4 } = require('uuid');
+const { ARTIST_ALIASES } = require('./dynamic-songs');
 // getSongPool / getArtistPool retained for reference but no longer used at room creation.
 // Pool is now generated from playlist name via dynamic-songs.js (artist-only).
 // const { getSongPool, getArtistPool } = require('./songs');
@@ -195,10 +196,44 @@ function startCountdown(code) {
   return { room };
 }
 
+// Collaborator separators: comma / ampersand / "ft" / "feat". Used to split a
+// detected artist string like "Drake & Future" into individual artists so a pick
+// of either one matches. Deliberately does NOT include "x"/"with"/"vs"/"and"
+// (false-positive risk, and bands legitimately contain "and").
+const COLLAB_SPLIT = /\s*[,&]\s*|\s+ft\.?\s+|\s+feat\.?\s+/;
+
+// Normalize an artist name for string comparison: NFKD-decompose, strip combining
+// diacritics (Beyoncé → beyonce), drop apostrophes (Guns N' Roses → guns n roses),
+// turn any other punctuation into spaces (P!nk → p nk → collapsed), collapse
+// whitespace, drop a leading "the" (The Weeknd → weeknd), then apply the alias map.
+function normalizeArtist(str) {
+  let s = (str || '')
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')   // strip combining diacritical marks
+    .toLowerCase()
+    .replace(/[’'`]/g, '')         // apostrophes (straight + curly) vanish, not become spaces
+    .replace(/[^a-z0-9]+/g, ' ')        // all other punctuation → space
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (s.startsWith('the ')) s = s.slice(4);
+  return ARTIST_ALIASES[s] || s;
+}
+
+// Does a detected song's artist match a pick's artist name?
+// Matches the whole normalized string (so band names containing "&"/"+"/"and"
+// like "Mumford & Sons" match) AND each collaborator token (so "Drake & Future"
+// matches a pick of either). Normalization is applied symmetrically to both sides.
+function artistMatches(songArtist, pickName) {
+  const pickNorm = normalizeArtist(pickName);
+  if (!pickNorm) return false;
+  if (normalizeArtist(songArtist) === pickNorm) return true;
+  return (songArtist || '').split(COLLAB_SPLIT).some(t => normalizeArtist(t) === pickNorm);
+}
+
 // Match a played song against a pick.
 // All rooms now use artist mode — song mode is retained in comments for future re-enablement.
 // ID-based matching is preferred (Spotify IDs are exact and unambiguous).
-// Falls back to artist string matching.
+// Falls back to normalized artist string matching (see artistMatches).
 function songMatchesPick(song, pick, pickMode) {
   // pickMode is always 'artists' — song mode retired
   // if (pickMode === 'songs') {
@@ -206,12 +241,11 @@ function songMatchesPick(song, pick, pickMode) {
   //   return song.title === pick.title;
   // }
 
-  // Artist mode: ID match first, then string fallback
+  // Artist mode: ID match first (Spotify), then normalized string fallback (AudD/manual)
   if (pick.id && song.artistIds && song.artistIds.length) {
     return song.artistIds.includes(pick.id);
   }
-  const pa = (song.artist || '').toLowerCase().split(/\s*[,&]\s*|\s+ft\.?\s+|\s+feat\.?\s+/).map(a => a.trim());
-  return pa.some(a => a === (pick.name || '').toLowerCase().trim());
+  return artistMatches(song.artist, pick.name);
 }
 
 function recalcScores(room) {

@@ -8,6 +8,7 @@ server/.env
 server/leaderboard.json
 server/feedback.json
 server/song-cache.json
+server/audd-usage.json
 client/server/.env
 
 # Dependencies

@@ -115,7 +115,7 @@ PORT=3009
 FEEDBACK_ADMIN_KEY=some_random_string
 ```
 
-- `SPOTIFY_ENABLED` — set to `false` to hide the Spotify source option from all users (useful when Spotify dev mode limits who can auth)
+- `SPOTIFY_ENABLED` — set to `false` to disable Spotify entirely. Hides the UI option **and** 404s the Spotify routes server-side (`/auth/spotify*`, `/api/spotify/*`) and no-ops polling. Spotify is **family-only** (Developer Policy III.2 bans games); public builds must set this to `false`.
 - `AUDD_API_KEY` — get a key at [audd.io](https://audd.io). Indie plan: $5/month for 1,000 requests. Keyless mode has a very low daily limit — not suitable for regular use
 - Spotify credentials from [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard)
 - `FEEDBACK_ADMIN_KEY` — optional. Gates `GET /api/feedback` (view submitted in-app bug reports). Unset by default, in which case the route 404s. Set your own random string to enable it, then visit `/api/feedback?key=your_string` to view reports. **Set this directly in your deployment's env vars, not by asking an AI assistant to set it for you** — see the Design Decisions note below.
@@ -269,9 +269,13 @@ Win when: main score ≥ match target AND backup debt fully cleared. On time exp
 
 The host selects a source when creating a room. **Mic detection is the default.**
 
-**Auto-detect (mic)** — The host's browser captures short audio clips via microphone every 15 seconds and identifies the song via AudD audio fingerprinting. Works with any music app. Best results when the host device is near the speaker. No Spotify account required. Includes iTunes catalog search during the pick phase and a manual fallback grid. Multiple simultaneous games on different devices work independently with no interference.
+**Auto-detect (mic)** — The host's browser captures ~10-second audio clips and identifies the song via AudD audio fingerprinting. Works with any music app. After a match, capture sleeps until just before the song ends (using AudD's reported track length) instead of polling continuously — a large reduction in AudD calls; a "New song →" button wakes it immediately if the host skips a track. Near-silent clips are skipped automatically. Best results when the host device is near the speaker. No Spotify account required. Includes iTunes catalog search during the pick phase and a manual fallback grid. Multiple simultaneous games on different devices work independently.
+
+> **Loudest-room tip (desktop hosts):** the single biggest accuracy win is to feed AudD the music *directly* instead of through a room mic. In the "Audio input source" picker, choose a line-in / loopback device — a PulseAudio/PipeWire monitor (Linux), [BlackHole](https://existential.audio/blackhole/) (macOS), [VB-Cable](https://vb-audio.com/Cable/) (Windows), or a USB audio interface. The device choice is now remembered across sessions. Phones can't capture their own audio or Bluetooth output, so a room mic is the only option on mobile.
 
 **Spotify** — Server polls the host's Spotify account every 5 seconds. Fully automatic match detection. Requires Spotify OAuth and a whitelisted account (dev mode). Only shown when `SPOTIFY_ENABLED=true`. If the connecting account is not whitelisted, the app detects the OAuth error, shows a clear message, and automatically falls back to mic detection — the Spotify card is disabled for that session.
+
+> **Spotify is family-only and must be OFF in any public/monetized build.** Spotify's Developer Policy III.2 ("Do not create a game") bans this use category outright, and the 25-user Development-Mode cap can't be lifted for a game, so Spotify can never scale to public play. When `SPOTIFY_ENABLED=false` the Spotify routes now **404 server-side** (`/auth/spotify*`, `/api/spotify/*`) and polling is a no-op — not merely hidden in the UI. AudD is the only source whose terms allow a commercial public game; see `MUSIC_SOURCE_ASSESSMENT_pandora-bingo.md`.
 
 **Manual** — Host taps a predicted artist to mark it as played, in the Host Controls tab. Works with any music source.
 

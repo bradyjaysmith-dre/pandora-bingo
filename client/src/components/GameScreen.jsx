@@ -532,11 +532,36 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
   const [auddError, setAuddError] = useState('');
   const [auddLog, setAuddLog] = useState([]); // array of { title, artist } — detected songs this session
   const [audioDevices, setAudioDevices] = useState([]); // available audio input devices
-  const [selectedDeviceId, setSelectedDeviceId] = useState(''); // '' = browser default
+  const DEVICE_KEY = 'pandora_audd_device';
+  // '' = browser default. Persisted across sessions so a host's loopback/line-in
+  // choice sticks; falls back to '' if the saved device is no longer present.
+  const [selectedDeviceId, setSelectedDeviceId] = useState(() => {
+    try { return localStorage.getItem(DEVICE_KEY) || ''; } catch { return ''; }
+  });
+  const selectDevice = useCallback((id) => {
+    setSelectedDeviceId(id);
+    try { if (id) localStorage.setItem(DEVICE_KEY, id); else localStorage.removeItem(DEVICE_KEY); } catch {}
+  }, []);
   const auddStreamRef = useRef(null);
   const auddLoopRef = useRef(null);
   const auddActiveRef = useRef(false);
-  const auddPausedRef = useRef(false); // true during 60s post-match cooldown
+  const auddPausedRef = useRef(false);       // true while sleeping after a match
+  const auddSleepTimerRef = useRef(null);    // setTimeout id for the sleep-until-song-end wake
+  const auddPauseTicksRef = useRef(0);        // interval ticks elapsed during the current sleep
+  const auddLastMatchRef = useRef(null);     // { title, artist } of the song we're sleeping through
+  const auddAudioCtxRef = useRef(null);      // AudioContext backing the silence gate
+  const auddAnalyserRef = useRef(null);      // AnalyserNode for RMS level measurement
+
+  // ── AudD capture-loop tuning ───────────────────────────────────────────────
+  const AUDD_CLIP_MS = 10000;        // length of each recorded clip (~10s; AudD matches better with more audio)
+  const AUDD_INTERVAL_MS = 18000;    // gap between captures while actively listening (leaves headroom past the 10s clip)
+  const AUDD_RETRY_MS = 3000;        // delay before the single retry on a miss
+  const AUDD_FALLBACK_PAUSE_MS = 60000;  // post-match pause when track length is unknown (legacy behavior)
+  const AUDD_MIN_PAUSE_MS = 20000;   // never re-capture sooner than this after a match
+  const AUDD_MAX_PAUSE_MS = 360000;  // cap the sleep at 6 min to survive bad length/timecode data
+  const AUDD_END_BUFFER_MS = 12000;  // wake ~12s before the estimated song end
+  const AUDD_WAKE_EVERY_TICKS = 4;   // during a sleep, do a wake-check every N interval ticks (~72s) to catch host skips
+  const AUDD_SILENCE_RMS = 0.015;    // clips whose average RMS is below this are treated as silence and not sent
 
   const isAuddMode = room && room.musicSource === 'audd';
 
@@ -558,6 +583,17 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
     if (isAuddMode && isHost) refreshAudioDevices();
   }, [isAuddMode, isHost, refreshAudioDevices]);
 
+  // If the saved device is no longer available, fall back to the browser default.
+  // Only act once labels are populated (i.e. permission granted and the list is
+  // real) so we don't clear a valid saved choice before the device list resolves.
+  useEffect(() => {
+    if (!selectedDeviceId) return;
+    const haveLabels = audioDevices.some(d => d.label);
+    if (haveLabels && !audioDevices.some(d => d.deviceId === selectedDeviceId)) {
+      selectDevice('');
+    }
+  }, [audioDevices, selectedDeviceId, selectDevice]);
+
   const [auddDebugLog, setAuddDebugLog] = useState([]);
   const [showDebug, setShowDebug] = useState(false);
   const [showStats, setShowStats] = useState(false);
@@ -565,11 +601,12 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
   // ── AudD stats ───────────────────────────────────────────────────────────
   // Per-game resets when a new game starts. Cumulative persists in localStorage.
   const STATS_KEY = 'pandora_audd_stats';
+  const STATS_DEFAULT = { calls: 0, matches: 0, nulls: 0, retries: 0, skipped: 0 };
   const loadCumulative = () => {
-    try { return JSON.parse(localStorage.getItem(STATS_KEY)) || { calls: 0, matches: 0, nulls: 0, retries: 0 }; }
-    catch { return { calls: 0, matches: 0, nulls: 0, retries: 0 }; }
+    try { return { ...STATS_DEFAULT, ...(JSON.parse(localStorage.getItem(STATS_KEY)) || {}) }; }
+    catch { return { ...STATS_DEFAULT }; }
   };
-  const [gameStats, setGameStats] = useState({ calls: 0, matches: 0, nulls: 0, retries: 0 });
+  const [gameStats, setGameStats] = useState({ ...STATS_DEFAULT });
   const [cumStats, setCumStats] = useState(loadCumulative);
 
   const recordStat = useCallback((type) => {
@@ -584,7 +621,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
   // Reset per-game stats when game phase changes to playing
   useEffect(() => {
     if (room && room.phase === 'playing') {
-      setGameStats({ calls: 0, matches: 0, nulls: 0, retries: 0 });
+      setGameStats({ ...STATS_DEFAULT });
     }
   }, [room && room.phase]); // eslint-disable-line
 
@@ -594,15 +631,74 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
   };
 
   const captureAndIdentifyRef = useRef(null);
+  const stopAuddRef = useRef(null); // set from stopAuddListening, so the cap handler can stop the loop
+  const roomCodeRef = useRef(null); // current room code, for attributing AudD calls server-side
+  useEffect(() => { roomCodeRef.current = room && room.code ? room.code : null; }, [room]);
 
-  // Capture one ~6-second clip, POST to /api/audd/identify, emit result.
-  // On a null result, retries once after 3 seconds before giving up.
-  const captureAndIdentify = useCallback(async (isRetry = false) => {
+  // How long to sleep after a match. When the recognizer returned the track
+  // length and where the clip matched (timecode), sleep until shortly before the
+  // song ends; otherwise fall back to the legacy fixed 60s pause. Clamped so bad
+  // data can't make us sleep forever or re-fire instantly.
+  const computeSleepMs = useCallback((result) => {
+    if (result && typeof result.length === 'number' && typeof result.timecode === 'number' && result.length > 0) {
+      const remainingMs = (result.length - result.timecode) * 1000;
+      return Math.min(AUDD_MAX_PAUSE_MS, Math.max(AUDD_MIN_PAUSE_MS, remainingMs - AUDD_END_BUFFER_MS));
+    }
+    return AUDD_FALLBACK_PAUSE_MS;
+  }, []); // eslint-disable-line
+
+  // Capture one clip, POST to /api/audd/identify, act on the result.
+  //   kind 'normal' — a scheduled capture (the one that may retry on a miss)
+  //   kind 'retry'  — the single retry after a normal miss
+  //   kind 'wake'   — a probe during a post-match sleep, to catch the host skipping
+  const captureAndIdentify = useCallback(async (kind = 'normal') => {
     if (!auddActiveRef.current) return;
-    if (auddPausedRef.current && !isRetry) {
-      auddDebug('⏸ Paused — waiting for cooldown');
+
+    // While sleeping through a matched song, swallow normal ticks — but every
+    // AUDD_WAKE_EVERY_TICKS ticks, run a wake-check to notice an early song change.
+    if (auddPausedRef.current && kind === 'normal') {
+      auddPauseTicksRef.current += 1;
+      if (auddPauseTicksRef.current >= AUDD_WAKE_EVERY_TICKS) {
+        auddPauseTicksRef.current = 0;
+        auddDebug('👂 Wake-check (did the song change?)');
+        return captureAndIdentifyRef.current && captureAndIdentifyRef.current('wake');
+      }
       return;
     }
+
+    // Emit + log + schedule the sleep for a confirmed match. Skips re-emitting
+    // when it's the same song we're already tracking (e.g. we woke a touch early).
+    const handleMatch = (result) => {
+      const { title, artist } = result;
+      const last = auddLastMatchRef.current;
+      const sameAsLast = last && last.title === title && last.artist === artist;
+      if (!sameAsLast) {
+        recordStat('matches');
+        setAuddLastResult({ title, artist });
+        setAuddLog(prev => {
+          const l = prev[prev.length - 1];
+          if (l && l.title === title && l.artist === artist) return prev;
+          return [...prev, { title, artist }];
+        });
+        socket.emit('host:audd_song', { title, artist });
+        auddLastMatchRef.current = { title, artist };
+      }
+      if (auddSleepTimerRef.current) clearTimeout(auddSleepTimerRef.current);
+      auddPausedRef.current = true;
+      auddPauseTicksRef.current = 0;
+      const sleepMs = sameAsLast ? AUDD_MIN_PAUSE_MS : computeSleepMs(result);
+      const hasLen = typeof result.length === 'number' && typeof result.timecode === 'number';
+      auddDebug(hasLen
+        ? `⏸ ~${Math.max(0, result.length - result.timecode)}s left — sleeping ${Math.round(sleepMs / 1000)}s`
+        : `⏸ Match — length unknown, pausing ${Math.round(sleepMs / 1000)}s`);
+      setAuddStatus('listening');
+      auddSleepTimerRef.current = setTimeout(() => {
+        auddPausedRef.current = false;
+        auddSleepTimerRef.current = null;
+        auddDebug('▶ Resuming captures');
+      }, sleepMs);
+    };
+
     try {
       const stream = auddStreamRef.current;
       if (!stream) { auddDebug('❌ No stream'); return; }
@@ -613,28 +709,52 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
           ? 'audio/webm'
           : 'audio/ogg;codecs=opus';
 
-      auddDebug(`🎙 Recording 6s (${isRetry ? 'retry' : 'new'})…`);
-      if (isRetry) recordStat('retries');
+      auddDebug(`🎙 Recording ${Math.round(AUDD_CLIP_MS / 1000)}s (${kind})…`);
+      if (kind === 'retry') recordStat('retries');
       const recorder = new MediaRecorder(stream, { mimeType });
       const chunks = [];
       recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
 
+      // Silence gate: sample the analyser throughout the clip and average its RMS.
+      const analyser = auddAnalyserRef.current;
+      const buf = analyser ? new Float32Array(analyser.fftSize) : null;
+      let sumSq = 0, samples = 0;
+      const rmsTimer = analyser ? setInterval(() => {
+        analyser.getFloatTimeDomainData(buf);
+        let s = 0;
+        for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+        sumSq += s / buf.length;
+        samples += 1;
+      }, 250) : null;
+
       await new Promise((resolve) => {
         recorder.onstop = resolve;
         recorder.start();
-        setTimeout(() => recorder.stop(), 6000);
+        setTimeout(() => recorder.stop(), AUDD_CLIP_MS);
       });
+      if (rmsTimer) clearInterval(rmsTimer);
 
       if (!auddActiveRef.current) return;
 
+      const rms = samples ? Math.sqrt(sumSq / samples) : null;
+
+      // Skip near-silent clips entirely — saves an AudD call and a pointless retry.
+      if (rms != null && rms < AUDD_SILENCE_RMS) {
+        recordStat('skipped');
+        auddDebug(`🤫 Near-silent (rms ${rms.toFixed(3)}) — skipped`);
+        setAuddStatus('listening');
+        return;
+      }
+
       const blob = new Blob(chunks, { type: mimeType });
       const kb = (blob.size / 1024).toFixed(1);
-      auddDebug(`📦 Blob: ${kb} KB — sending to AudD…`);
+      auddDebug(`📦 Blob: ${kb} KB${rms != null ? ` (rms ${rms.toFixed(3)})` : ''} — sending to AudD…`);
       recordStat('calls');
       setAuddStatus('identifying');
 
       const arrayBuf = await blob.arrayBuffer();
-      const res = await fetch('/api/audd/identify', {
+      const roomQ = roomCodeRef.current ? `?room=${encodeURIComponent(roomCodeRef.current)}` : '';
+      const res = await fetch(`/api/audd/identify${roomQ}`, {
         method: 'POST',
         headers: { 'Content-Type': mimeType },
         body: arrayBuf,
@@ -643,32 +763,42 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
 
       if (!auddActiveRef.current) return;
 
+      // Monthly budget reached server-side — stop auto-detect and tell the host
+      // to use Manual marking, rather than silently retrying forever.
+      if (data.capped) {
+        auddDebug('🚫 Monthly auto-detect limit reached — stopping');
+        setAuddError('Monthly auto-detect limit reached. Use Manual marking below for the rest of the month.');
+        setAuddStatus('error');
+        if (stopAuddRef.current) stopAuddRef.current();
+        return;
+      }
+
       if (data.result && data.result.title && data.result.artist) {
-        const { title, artist } = data.result;
-        auddDebug(`✅ Match: ${artist} — ${title}`);
-        recordStat('matches');
-        setAuddLastResult({ title, artist });
-        setAuddLog(prev => {
-          const last = prev[prev.length - 1];
-          if (last && last.title === title && last.artist === artist) return prev;
-          return [...prev, { title, artist }];
-        });
-        socket.emit('host:audd_song', { title, artist });
-        setAuddStatus('listening');
-        auddPausedRef.current = true;
-        auddDebug('⏸ Match found — pausing 60s before next capture');
-        setTimeout(() => {
-          auddPausedRef.current = false;
-          auddDebug('▶ Resuming captures');
-        }, 60000);
+        const result = data.result;
+        const { title, artist } = result;
+        if (kind === 'wake') {
+          const last = auddLastMatchRef.current;
+          if (last && last.title === title && last.artist === artist) {
+            auddDebug('👂 Same song still playing — keep sleeping');
+            setAuddStatus('listening');
+            return;
+          }
+          auddDebug(`⏭ Song changed → ${artist} — ${title}`);
+        } else {
+          auddDebug(`✅ Match: ${artist} — ${title}`);
+        }
+        handleMatch(result);
       } else {
         recordStat('nulls');
-        auddDebug(`🔍 No match${!isRetry ? ' — retrying in 3s' : ' (gave up)'}`);
-        if (!isRetry) {
+        // Only the scheduled 'normal' capture retries. Silent clips never reach
+        // here (gated above), so a retry only ever follows a real-audio miss.
+        if (kind === 'normal') {
+          auddDebug('🔍 No match — retrying in 3s');
           setAuddStatus('listening');
-          setTimeout(() => captureAndIdentifyRef.current && captureAndIdentifyRef.current(true), 3000);
+          setTimeout(() => captureAndIdentifyRef.current && captureAndIdentifyRef.current('retry'), AUDD_RETRY_MS);
         } else {
-          setAuddLastResult(null);
+          if (kind !== 'wake') setAuddLastResult(null);
+          auddDebug(`🔍 No match (${kind === 'wake' ? 'still sleeping' : 'gave up'})`);
           setAuddStatus('listening');
         }
       }
@@ -676,7 +806,17 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
       auddDebug(`❌ Error: ${err.message}`);
       if (auddActiveRef.current) setAuddStatus('listening');
     }
-  }, [recordStat]); // eslint-disable-line
+  }, [recordStat, computeSleepMs]); // eslint-disable-line
+
+  // Host pressed "New song" — cancel any sleep and capture immediately.
+  const auddSkipToNext = useCallback(() => {
+    if (auddSleepTimerRef.current) { clearTimeout(auddSleepTimerRef.current); auddSleepTimerRef.current = null; }
+    auddPausedRef.current = false;
+    auddPauseTicksRef.current = 0;
+    auddLastMatchRef.current = null;
+    auddDebug('⏭ Host: new song — capturing now');
+    if (captureAndIdentifyRef.current) captureAndIdentifyRef.current('normal');
+  }, []);
 
   // Keep ref in sync with latest version of the function
   useEffect(() => { captureAndIdentifyRef.current = captureAndIdentify; }, [captureAndIdentify]);
@@ -704,13 +844,33 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
       const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
       auddStreamRef.current = stream;
       auddActiveRef.current = true;
+
+      // Set up an AnalyserNode for the silence gate (RMS level of each clip).
+      // Source is NOT connected to the destination — this only measures, never plays.
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) {
+          const ctx = new Ctx();
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          const srcNode = ctx.createMediaStreamSource(stream);
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 2048;
+          srcNode.connect(analyser);
+          auddAudioCtxRef.current = ctx;
+          auddAnalyserRef.current = analyser;
+        }
+      } catch (e) {
+        // No analyser → silence gate simply disabled (every clip is sent, as before)
+        auddAnalyserRef.current = null;
+      }
+
       setAuddStatus('listening');
-      auddDebug(`✅ Mic open — capturing every 10s`);
+      auddDebug(`✅ Mic open — capturing every ${Math.round(AUDD_INTERVAL_MS / 1000)}s`);
       refreshAudioDevices();
 
-      // Run immediately, then every 15 seconds
+      // Run immediately, then on the capture interval
       captureAndIdentify();
-      auddLoopRef.current = setInterval(captureAndIdentify, 15000);
+      auddLoopRef.current = setInterval(captureAndIdentify, AUDD_INTERVAL_MS);
     } catch (err) {
       setAuddStatus('error');
       if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
@@ -727,13 +887,24 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
   const stopAuddListening = useCallback(() => {
     auddActiveRef.current = false;
     auddPausedRef.current = false;
+    auddPauseTicksRef.current = 0;
+    auddLastMatchRef.current = null;
+    if (auddSleepTimerRef.current) { clearTimeout(auddSleepTimerRef.current); auddSleepTimerRef.current = null; }
     if (auddLoopRef.current) { clearInterval(auddLoopRef.current); auddLoopRef.current = null; }
     if (auddStreamRef.current) {
       auddStreamRef.current.getTracks().forEach(t => t.stop());
       auddStreamRef.current = null;
     }
+    if (auddAudioCtxRef.current) {
+      try { auddAudioCtxRef.current.close(); } catch {}
+      auddAudioCtxRef.current = null;
+      auddAnalyserRef.current = null;
+    }
     setAuddStatus('idle');
   }, []);
+
+  // Keep the stop ref current so the budget-cap handler (inside captureAndIdentify) can stop the loop
+  useEffect(() => { stopAuddRef.current = stopAuddListening; }, [stopAuddListening]);
 
   // Auto-start AudD when game goes to playing phase and this is the host
   useEffect(() => {
@@ -1224,7 +1395,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
                   </div>
                   <select
                     value={selectedDeviceId}
-                    onChange={e => setSelectedDeviceId(e.target.value)}
+                    onChange={e => selectDevice(e.target.value)}
                     style={{
                       width:'100%', padding:'8px 10px', borderRadius:8,
                       background:GC.alt, color:GC.text,
@@ -1241,6 +1412,9 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
                   </select>
                   <div style={{fontSize:11,color:GC.muted,marginTop:4}}>
                     For best results, play music through a speaker near this device. The selected input just needs to hear the room.
+                  </div>
+                  <div style={{fontSize:11,color:GC.muted,marginTop:4}}>
+                    <strong>On a computer?</strong> For the cleanest detection at a loud party, pick a line-in / loopback device — a PulseAudio/PipeWire monitor (Linux), BlackHole (macOS), VB-Cable (Windows), or a USB audio interface — so AudD hears the music directly instead of the room. (Phones can't capture their own audio, so a room mic is your best option there.)
                   </div>
                 </div>
               )}
@@ -1273,7 +1447,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
                   }}>
                     {auddStatus === 'idle' && 'Microphone not started'}
                     {auddStatus === 'requesting' && 'Requesting mic permission…'}
-                    {auddStatus === 'listening' && 'Listening — captures every 15 seconds'}
+                    {auddStatus === 'listening' && 'Listening — auto-detecting songs'}
                     {auddStatus === 'identifying' && 'Identifying song…'}
                     {auddStatus === 'error' && 'Microphone error'}
                   </div>
@@ -1296,12 +1470,22 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
                   </button>
                 )}
                 {(auddStatus === 'listening' || auddStatus === 'identifying') && (
-                  <button
-                    onClick={stopAuddListening}
-                    style={{marginLeft:'auto',padding:'6px 12px',borderRadius:6,border:`1px solid ${GC.border}`,background:'transparent',color:GC.muted,cursor:'pointer',fontSize:12,fontWeight:700,whiteSpace:'nowrap'}}
-                  >
-                    Stop mic
-                  </button>
+                  <div style={{marginLeft:'auto',display:'flex',gap:6,flexShrink:0}}>
+                    {/* Wake the loop immediately when the host skips a track mid-song */}
+                    <button
+                      onClick={auddSkipToNext}
+                      title="Detect the current song now (use after skipping a track)"
+                      style={{padding:'6px 12px',borderRadius:6,border:`1px solid ${GC.indigo}`,background:'rgba(var(--pb-blue-rgb),0.12)',color:GC.indigo,cursor:'pointer',fontSize:12,fontWeight:700,whiteSpace:'nowrap'}}
+                    >
+                      New song →
+                    </button>
+                    <button
+                      onClick={stopAuddListening}
+                      style={{padding:'6px 12px',borderRadius:6,border:`1px solid ${GC.border}`,background:'transparent',color:GC.muted,cursor:'pointer',fontSize:12,fontWeight:700,whiteSpace:'nowrap'}}
+                    >
+                      Stop mic
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -1370,6 +1554,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
                         ['Matches', gameStats.matches],
                         ['No match', gameStats.nulls],
                         ['Retries', gameStats.retries],
+                        ['Skipped (silent)', gameStats.skipped],
                       ].map(([label, val]) => (
                         <div key={label} style={{display:'flex',justifyContent:'space-between',fontSize:12}}>
                           <span style={{color:GC.muted}}>{label}</span>
@@ -1385,6 +1570,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
                         ['Matches', cumStats.matches],
                         ['No match', cumStats.nulls],
                         ['Retries', cumStats.retries],
+                        ['Skipped (silent)', cumStats.skipped],
                       ].map(([label, val]) => (
                         <div key={label} style={{display:'flex',justifyContent:'space-between',fontSize:12}}>
                           <span style={{color:GC.muted}}>{label}</span>
@@ -1394,7 +1580,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
                     </div>
                     <button
                       onClick={() => {
-                        const reset = { calls:0, matches:0, nulls:0, retries:0 };
+                        const reset = { ...STATS_DEFAULT };
                         setCumStats(reset);
                         try { localStorage.setItem(STATS_KEY, JSON.stringify(reset)); } catch {}
                       }}
