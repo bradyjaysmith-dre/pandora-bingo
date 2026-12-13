@@ -352,7 +352,7 @@ function PlayedList({ room }) {
 
 function cardStyles() {
   return {
-    grid: { display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(180px, 1fr))', gap:8, marginBottom:8 },
+    grid: { display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(min(100%, 160px), 1fr))', gap:8, marginBottom:8 },
     song: (matched) => ({
       padding:'10px 12px', borderRadius:8,
       background: matched ? GC.greenDim : GC.alt,
@@ -388,7 +388,7 @@ function ManualMarkGrid({ predictedArtists, playedSongs, compact }) {
     opacity: played ? 0.55 : 1,
   });
   return (
-    <div style={{display:'grid',gridTemplateColumns:`repeat(auto-fill, minmax(${compact ? 140 : 160}px, 1fr))`,gap:compact ? 6 : 8}}>
+    <div style={{display:'grid',gridTemplateColumns:`repeat(auto-fill, minmax(min(100%, ${compact ? 140 : 160}px), 1fr))`,gap:compact ? 6 : 8}}>
       {predictedArtists.map((name, i) => {
         const played = playedSongs.some(p => p.artist === name);
         return (
@@ -1106,10 +1106,11 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
     nowPlayingArtist: { fontSize:13, color:GC.muted },
     albumArt: { width:48, height:48, borderRadius:6, objectFit:'cover', flexShrink:0 },
     badge: (bg, color, border) => ({ display:'inline-block', padding:'3px 10px', borderRadius:20, fontSize:11, fontWeight:700, background:bg, color, border:`1px solid ${border}`, marginBottom:8, marginRight:6 }),
-    tabs: { display:'flex', gap:4, marginBottom:16, borderBottom:`1px solid ${GC.border}`, paddingBottom:8 },
+    tabs: { display:'flex', flexWrap:'wrap', gap:6, marginBottom:16, borderBottom:`1px solid ${GC.border}`, paddingBottom:8 },
     tab: (active) => ({
-      padding:'6px 16px', borderRadius:8, border:`1px solid ${active ? GC.cyan : 'transparent'}`,
-      cursor:'pointer', fontSize:13, fontWeight:600,
+      minHeight:44, display:'inline-flex', alignItems:'center',
+      padding:'8px 16px', borderRadius:8, border:`1px solid ${active ? GC.cyan : GC.border}`,
+      cursor:'pointer', fontSize:14, fontWeight:700,
       background: active ? GC.cyanDim : 'transparent',
       color: active ? GC.cyan : GC.muted,
       boxShadow: active ? '0 0 8px rgba(var(--pb-aqua-rgb),0.2)' : 'none',
@@ -1122,12 +1123,12 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
     }),
     scoreName: (winning) => ({ fontSize:12, color: winning ? GC.green : GC.muted, marginBottom:4 }),
     scoreVal: (winning) => ({ fontSize:22, fontWeight:700, color: winning ? GC.green : GC.text, fontFamily:"'Righteous', cursive" }),
-    scoreGrid: { display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(180px, 1fr))', gap:8 },
+    scoreGrid: { display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(min(100%, 160px), 1fr))', gap:8 },
     hostControls: { display:'flex', gap:8, marginTop:16, flexWrap:'wrap' },
     btnAdd: {
-      padding:'8px 16px', borderRadius:8,
+      minHeight:44, padding:'8px 16px', borderRadius:8,
       border:`1px solid ${GC.border}`, background:'transparent',
-      color:GC.text, cursor:'pointer', fontSize:13, fontWeight:600,
+      color:GC.text, cursor:'pointer', fontSize:14, fontWeight:600,
     },
     btnEnd: {
       padding:'8px 16px', borderRadius:8,
@@ -1179,13 +1180,13 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
         {isGongShow && <span style={s.badge(GC.redDim,GC.red,'rgba(var(--pb-orange-rgb),0.3)')}>🔔 Gong Show Bingo</span>}
         {isNewlywed && <span style={s.badge(GC.amberDim,GC.amber,'rgba(var(--pb-gold-rgb),0.3)')}>🎯 Newlywed Bingo</span>}
         {isDJBattle && <span style={s.badge('rgba(var(--pb-aqua-rgb),0.12)','var(--pb-aqua)','rgba(var(--pb-aqua-rgb),0.3)')}>🎧 DJ Battle</span>}
-        <span style={s.badge('rgba(var(--pb-blue-rgb),0.12)',GC.indigo,'rgba(var(--pb-blue-rgb),0.3)')}>{isArtistMode ? 'Artist mode' : 'Song mode'} — {room.genre}</span>
+        <span style={s.badge('rgba(var(--pb-blue-rgb),0.12)',GC.indigo,'rgba(var(--pb-blue-rgb),0.3)')}>{isArtistMode ? 'Artist mode' : 'Song mode'}{room.genre ? ` — ${room.genre}` : ''}</span>
         {isSpotifyMode && <span style={s.badge('rgba(29,185,84,0.12)','#1DB954','rgba(29,185,84,0.3)')}>Spotify</span>}
         {isAuddMode && <span style={s.badge('rgba(var(--pb-blue-rgb),0.12)',GC.indigo,'rgba(var(--pb-blue-rgb),0.3)')}>🎙 Auto-detect</span>}
         {isGongShow && room.blindMode && <span style={s.badge('rgba(var(--pb-aqua-rgb),0.12)',GC.indigo,'rgba(var(--pb-blue-rgb),0.3)')}>🙈 Blind</span>}
       </div>
 
-      <div style={{ fontSize:11, color:GC.muted, fontStyle:'italic', marginBottom:12 }}>
+      <div style={{ fontSize:14, color:'var(--pb-muted-lt)', marginBottom:12 }}>
         Predictions only — picks don't control what plays.
       </div>
 
@@ -1238,7 +1239,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
                 ? 'No picks on the board yet.'
                 : `${revealedCount} of ${tiles.length} picked artists have played. Who picked each one stays secret until it plays.`}
             </div>
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(140px, 1fr))', gap:8 }}>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(min(100%, 140px), 1fr))', gap:8 }}>
               {tiles.map(t => (
                 <div key={t.name} style={{
                   padding:'10px 12px', borderRadius:10,
