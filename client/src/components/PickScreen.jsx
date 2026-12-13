@@ -78,7 +78,9 @@ function ToggleSwitch({ checked, onChange, accentColor = 'var(--pb-blue)' }) {
 
 function SearchPicker({ roomCode, musicSource, pool, selected, onToggle, limit, accentColor = 'var(--pb-blue)', accentBg = 'var(--pb-blue-dk)', disabledKeys = new Set() }) {
   const { query, handleQueryChange, results, searching, searchError, setResults, setQuery, isSearchable } = useSearch(roomCode, musicSource);
-  const [showSuggested, setShowSuggested] = useState(false);
+  // Default ON so the pick screen is never an empty void on first load — players
+  // see tappable suggested artists immediately (they fill the results pane).
+  const [showSuggested, setShowSuggested] = useState(true);
   // Always artist mode
   const getKey = (item) => item.id || item.name;
   const getLabel = (item) => item.name;
@@ -99,7 +101,7 @@ function SearchPicker({ roomCode, musicSource, pool, selected, onToggle, limit, 
     toggleLabel: { fontSize: 13, color: 'var(--pb-muted-lt)', fontWeight: 600 },
     searching: { fontSize: 12, color: 'var(--pb-muted)', textAlign: 'center', padding: '12px 0' },
     error: { fontSize: 12, color: 'var(--pb-orange)', textAlign: 'center', padding: '8px 0' },
-    scrollPane: { maxHeight: 280, overflowY: 'auto', marginBottom: 16, paddingRight: 2 },
+    scrollPane: { flex: 1, minHeight: 120, overflowY: 'auto', marginBottom: 16, paddingRight: 2 },
     grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 8 },
     item: (sel, disabled) => ({
       padding: '10px 12px', borderRadius: 8, cursor: disabled ? 'not-allowed' : 'pointer',
@@ -116,7 +118,7 @@ function SearchPicker({ roomCode, musicSource, pool, selected, onToggle, limit, 
   };
 
   return (
-    <div>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       {isSearchable && (
         <div style={s.searchWrap}>
           <span style={s.searchIcon}>🔍</span>
@@ -501,7 +503,11 @@ function GongShowPickScreen({ room, isHost, unconfirmedCount }) {
 
 function sharedStyles(footerClearance = 100) {
   return {
-    wrap: { maxWidth: 700, margin: '0 auto', padding: 16, paddingTop: 20, paddingBottom: `calc(${footerClearance}px + env(safe-area-inset-bottom))` },
+    // Full-height flex column so the search-results pane fills the viewport down
+    // toward the fixed footer instead of leaving a large empty gap on tall phones.
+    // 100dvh (dynamic viewport height) is the mobile-correct unit — plain 100vh
+    // includes the browser chrome and itself causes an over-tall, voidy layout.
+    wrap: { maxWidth: 700, margin: '0 auto', padding: 16, paddingTop: 20, paddingBottom: `calc(${footerClearance}px + env(safe-area-inset-bottom))`, minHeight: '100dvh', display: 'flex', flexDirection: 'column' },
     title: { fontSize: 22, fontWeight: 700, color: 'var(--pb-cream)', marginBottom: 2 },
     sub: { fontSize: 13, color: 'var(--pb-muted)', marginBottom: 2 },
     predictionNote: { fontSize: 11, color: 'var(--pb-edge-soft)', fontStyle: 'italic', marginBottom: 14 },
