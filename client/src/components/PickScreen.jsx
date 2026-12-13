@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import socket from '../socket.js';
 
 // ─── Search hook ──────────────────────────────────────────────────────────────
@@ -93,28 +93,30 @@ function SearchPicker({ roomCode, musicSource, pool, selected, onToggle, limit, 
 
   const s = {
     searchWrap: { position: 'relative', marginBottom: 12 },
-    searchInput: { width: '100%', padding: '10px 14px 10px 36px', borderRadius: 8, background: 'var(--pb-bg)', color: 'var(--pb-cream)', border: `1px solid ${accentColor}55`, fontSize: 14, boxSizing: 'border-box', outline: 'none' },
-    searchIcon: { position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', fontSize: 15, color: 'var(--pb-muted)', pointerEvents: 'none' },
-    clearBtn: { position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--pb-muted)', cursor: 'pointer', fontSize: 16, padding: '0 2px', lineHeight: 1 },
-    hint: { fontSize: 12, color: 'var(--pb-edge-soft)', marginBottom: 10, textAlign: 'center' },
-    toggleRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '6px 2px', marginBottom: 10 },
-    toggleLabel: { fontSize: 13, color: 'var(--pb-muted-lt)', fontWeight: 600 },
-    searching: { fontSize: 12, color: 'var(--pb-muted)', textAlign: 'center', padding: '12px 0' },
-    error: { fontSize: 12, color: 'var(--pb-orange)', textAlign: 'center', padding: '8px 0' },
+    // 16px font prevents iOS zoom-on-focus; min-height 48 for a proper tap target.
+    searchInput: { width: '100%', minHeight: 48, padding: '12px 40px 12px 40px', borderRadius: 10, background: 'var(--pb-bg)', color: 'var(--pb-cream)', border: `1px solid ${accentColor}77`, fontSize: 16, boxSizing: 'border-box', outline: 'none' },
+    searchIcon: { position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', fontSize: 16, color: 'var(--pb-muted)', pointerEvents: 'none' },
+    clearBtn: { position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--pb-muted-lt)', cursor: 'pointer', fontSize: 18, width: 36, height: 36, lineHeight: 1 },
+    hint: { fontSize: 14, color: 'var(--pb-muted-lt)', marginBottom: 10, textAlign: 'center' },
+    toggleRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 2px', marginBottom: 10 },
+    toggleLabel: { fontSize: 15, color: 'var(--pb-cream-dim)', fontWeight: 700 },
+    searching: { fontSize: 14, color: 'var(--pb-muted-lt)', textAlign: 'center', padding: '12px 0' },
+    error: { fontSize: 14, color: 'var(--pb-orange)', textAlign: 'center', padding: '8px 0' },
     scrollPane: { flex: 1, minHeight: 120, overflowY: 'auto', marginBottom: 16, paddingRight: 2 },
-    grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 8 },
+    // 2 columns on phones, more on wider screens; min column 150px so names have room to wrap.
+    grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 150px), 1fr))', gap: 8 },
     item: (sel, disabled) => ({
-      padding: '10px 12px', borderRadius: 8, cursor: disabled ? 'not-allowed' : 'pointer',
+      minHeight: 52, padding: '10px 14px', borderRadius: 10, cursor: disabled ? 'not-allowed' : 'pointer',
       background: sel ? accentBg : (disabled ? 'var(--pb-panel-alt)' : 'var(--pb-panel)'),
       border: sel ? `2px solid ${accentColor}` : '1px solid var(--pb-panel-edge)',
       opacity: disabled ? 0.35 : 1,
-      display: 'flex', alignItems: 'center', gap: 8,
+      display: 'flex', alignItems: 'center', gap: 10,
     }),
-    thumb: { width: 32, height: 32, borderRadius: 4, objectFit: 'cover', flexShrink: 0, background: 'var(--pb-panel-edge)' },
-    textWrap: { minWidth: 0 },
-    itemTitle: (sel) => ({ fontSize: 13, fontWeight: 600, color: sel ? accentColor : 'var(--pb-cream)', marginBottom: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }),
-    itemSub: { fontSize: 11, color: 'var(--pb-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
-    noResults: { fontSize: 13, color: 'var(--pb-edge-soft)', textAlign: 'center', padding: '20px 0' },
+    thumb: { width: 36, height: 36, borderRadius: 4, objectFit: 'cover', flexShrink: 0, background: 'var(--pb-panel-edge)' },
+    textWrap: { minWidth: 0, flex: 1 },
+    itemTitle: (sel) => ({ fontSize: 15, fontWeight: 700, lineHeight: 1.25, color: sel ? accentColor : 'var(--pb-cream)', overflowWrap: 'anywhere' }),
+    itemSub: { fontSize: 12, color: 'var(--pb-muted-lt)', overflowWrap: 'anywhere' },
+    noResults: { fontSize: 14, color: 'var(--pb-muted-lt)', textAlign: 'center', padding: '20px 0' },
   };
 
   return (
@@ -180,7 +182,7 @@ function SelectedChips({ picks, onRemove, accentColor, limit }) {
     chip: { display: 'flex', alignItems: 'center', gap: 6, padding: '4px 10px 4px 8px', borderRadius: 16, background: accentColor + '22', border: `1px solid ${accentColor}66`, fontSize: 12, color: accentColor, fontWeight: 600 },
     chipThumb: { width: 18, height: 18, borderRadius: 3, objectFit: 'cover' },
     removeBtn: { background: 'none', border: 'none', color: accentColor, cursor: 'pointer', fontSize: 14, padding: 0, lineHeight: 1, marginLeft: 2 },
-    empty: { fontSize: 12, color: 'var(--pb-panel-edge)', fontStyle: 'italic' },
+    empty: { fontSize: 14, color: 'var(--pb-muted-lt)' },
   };
   return (
     <div style={s.wrap}>
@@ -205,10 +207,15 @@ function SelectedChips({ picks, onRemove, accentColor, limit }) {
 
 function ProgressDots({ count, limit, color }) {
   return (
-    <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
-      {Array.from({ length: limit }).map((_, i) => (
-        <div key={i} style={{ width: 28, height: 8, borderRadius: 4, background: i < count ? color : 'var(--pb-panel)', border: '1px solid var(--pb-panel-edge)' }} />
-      ))}
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 6 }}>
+        {Array.from({ length: limit }).map((_, i) => (
+          <div key={i} style={{ width: 28, height: 10, borderRadius: 5, background: i < count ? color : 'var(--pb-panel)', border: '1px solid var(--pb-panel-edge)' }} />
+        ))}
+      </div>
+      <span style={{ fontSize: 14, fontWeight: 700, color: count >= limit ? color : 'var(--pb-cream-dim)' }}>
+        {count} of {limit} picked
+      </span>
     </div>
   );
 }
@@ -507,16 +514,19 @@ function sharedStyles(footerClearance = 100) {
     // toward the fixed footer instead of leaving a large empty gap on tall phones.
     // 100dvh (dynamic viewport height) is the mobile-correct unit — plain 100vh
     // includes the browser chrome and itself causes an over-tall, voidy layout.
-    wrap: { maxWidth: 700, margin: '0 auto', padding: 16, paddingTop: 20, paddingBottom: `calc(${footerClearance}px + env(safe-area-inset-bottom))`, minHeight: '100dvh', display: 'flex', flexDirection: 'column' },
-    title: { fontSize: 22, fontWeight: 700, color: 'var(--pb-cream)', marginBottom: 2 },
-    sub: { fontSize: 13, color: 'var(--pb-muted)', marginBottom: 2 },
-    predictionNote: { fontSize: 11, color: 'var(--pb-edge-soft)', fontStyle: 'italic', marginBottom: 14 },
+    // Clearance for the fixed footer is provided by an in-flow spacer inside
+    // PickFooter (measured to the bar's real height), so the wrap only needs a
+    // small base pad. footerClearance kept for call-site compatibility (unused).
+    wrap: { maxWidth: 700, margin: '0 auto', padding: 16, paddingTop: 20, paddingBottom: 12, minHeight: '100dvh', display: 'flex', flexDirection: 'column' },
+    title: { fontSize: 24, fontWeight: 700, color: 'var(--pb-cream)', marginBottom: 2 },
+    sub: { fontSize: 14, color: 'var(--pb-muted-lt)', marginBottom: 2 },
+    predictionNote: { fontSize: 14, color: 'var(--pb-muted-lt)', marginBottom: 14 },
     btn: (ready, color) => ({
-      width: '100%', padding: '12px 20px', borderRadius: 8, border: 'none',
+      width: '100%', minHeight: 50, padding: '13px 20px', borderRadius: 10, border: 'none',
       cursor: ready ? 'pointer' : 'not-allowed',
       background: ready ? color : 'var(--pb-panel-edge)',
       color: ready ? 'var(--pb-cream)' : 'var(--pb-muted)',
-      fontWeight: 700, fontSize: 15,
+      fontWeight: 700, fontSize: 16,
     }),
     summaryBox: { background: 'var(--pb-bg)', borderRadius: 8, padding: '10px 14px', marginBottom: 10, border: '1px solid var(--pb-panel-edge)' },
     summaryLabel: { fontSize: 11, fontWeight: 700, color: 'var(--pb-muted)', textTransform: 'uppercase', marginBottom: 6 },
@@ -534,38 +544,57 @@ function sharedStyles(footerClearance = 100) {
 function PickFooter({ isHost, unconfirmedCount = 0, children }) {
   const showBanner = isHost && unconfirmedCount > 0;
   const hasButton = React.Children.toArray(children).length > 0;
+  const barRef = useRef(null);
+  const [barH, setBarH] = useState(0);
+
+  // Measure the sticky bar's real height and reserve exactly that much space via
+  // an in-flow spacer, so the last artist always scrolls clear of it (host banner
+  // makes the bar taller than any fixed guess would reliably cover).
+  useLayoutEffect(() => {
+    const el = barRef.current;
+    if (!el) { setBarH(0); return; }
+    const measure = () => setBarH(el.offsetHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [showBanner, hasButton]);
+
   if (!hasButton && !showBanner) return null;
   return (
-    <div style={{
-      position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 150,
-      background: 'linear-gradient(to top, var(--pb-panel-alt) 55%, rgba(28,16,9,0))',
-      paddingTop: 28, pointerEvents: 'none',
-    }}>
-      <div style={{
-        maxWidth: 700, margin: '0 auto',
-        padding: '0 16px calc(14px + env(safe-area-inset-bottom))',
-        display: 'flex', flexDirection: 'column', gap: 10,
-        pointerEvents: 'auto',
+    <>
+      {/* in-flow spacer equal to the bar height (flex child of the pick wrap) */}
+      <div aria-hidden="true" style={{ height: barH, flexShrink: 0 }} />
+      <div ref={barRef} style={{
+        position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 150,
+        background: 'var(--pb-panel-alt)', borderTop: '1px solid var(--pb-panel-edge)',
+        boxShadow: '0 -4px 16px rgba(0,0,0,0.35)',
       }}>
-        {children}
-        {showBanner && (
-          <div style={{
-            background:'var(--pb-bg)', border:'1px solid var(--pb-gold)88', borderRadius:12,
-            padding:'12px 20px', boxShadow:'0 0 20px rgba(var(--pb-gold-rgb),0.3)', textAlign:'center' }}>
-            <div style={{ fontSize:13, color:'var(--pb-muted-lt)', marginBottom:8 }}>
-              {unconfirmedCount} player{unconfirmedCount > 1 ? 's' : ''} still picking
+        <div style={{
+          maxWidth: 700, margin: '0 auto',
+          padding: '12px 16px calc(12px + env(safe-area-inset-bottom))',
+          display: 'flex', flexDirection: 'column', gap: 10,
+        }}>
+          {children}
+          {showBanner && (
+            <div style={{
+              background:'var(--pb-bg)', border:'1px solid rgba(var(--pb-gold-rgb),0.5)', borderRadius:12,
+              padding:'12px 16px', textAlign:'center' }}>
+              <div style={{ fontSize:14, color:'var(--pb-cream-dim)', marginBottom:8 }}>
+                {unconfirmedCount} player{unconfirmedCount > 1 ? 's' : ''} still picking
+              </div>
+              <button
+                onClick={() => socket.emit('host:force_start')}
+                style={{ width: '100%', minHeight:48, padding:'10px 24px', borderRadius:10, border:'1px solid var(--pb-gold)', cursor:'pointer',
+                  background:'var(--pb-gold-dk)', color:'var(--pb-gold)', fontWeight:700, fontSize:15,
+                  fontFamily:"'Nunito', sans-serif", letterSpacing:'0.05em' }}>
+                ▶ Start game anyway
+              </button>
             </div>
-            <button
-              onClick={() => socket.emit('host:force_start')}
-              style={{ width: '100%', padding:'10px 24px', borderRadius:8, border:'1px solid var(--pb-gold)', cursor:'pointer',
-                background:'var(--pb-gold-dk)', color:'var(--pb-gold)', fontWeight:700, fontSize:14,
-                fontFamily:"'Nunito', sans-serif", letterSpacing:'0.05em' }}>
-              ▶ Start game anyway
-            </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 

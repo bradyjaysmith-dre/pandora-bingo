@@ -344,50 +344,51 @@ export default function App() {
       )}
       {screen === 'game' && <GameScreen room={room} playerId={playerId} isHost={isHost} spotifyTokens={spotifyTokens} nowPlaying={nowPlaying} />}
       {screen === 'end' && <EndScreen room={room} playerId={playerId} isHost={isHost} onPlayAgain={handlePlayAgain} onLeave={goHome} />}
-      {room && screen !== 'home' && screen !== 'end' && <RoomCodeBadge code={room.code} />}
-      {room && screen !== 'home' && screen !== 'end' && (
-        <button
-          onClick={() => setLeaveModal(true)}
-          aria-label="Leave room"
-          style={{
-            position: 'fixed',
-            top: 'calc(12px + env(safe-area-inset-top))',
-            right: 12,
-            zIndex: 999,
-            padding: '6px 12px',
-            borderRadius: 8,
-            border: '1px solid rgba(var(--pb-orange-rgb),0.3)',
-            background: 'rgba(var(--pb-bg-rgb),0.85)',
-            color: 'rgba(var(--pb-orange-rgb),0.85)',
-            fontSize: 12,
-            fontWeight: 700,
-            cursor: 'pointer',
-            backdropFilter: 'blur(4px)',
-          }}
-        >
-          ✕ Leave
-        </button>
-      )}
+      {/* Top-right control cluster — kept out of the bottom action-bar zone so
+          nothing floats over the Confirm / Start-game buttons. Leave + feedback
+          share a row; the room-code badge sits below them. All tap targets ≥44px.
+          The outer box is click-through (pointerEvents:none) so it never blocks
+          taps on content behind it; only the controls themselves are tappable. */}
       {!leaveModal && !feedbackModal && (
-        <button
-          onClick={() => setFeedbackModal(true)}
-          aria-label="Report a bug"
-          style={{
-            position: 'fixed',
-            bottom: 'calc(12px + env(safe-area-inset-bottom))',
-            right: 12,
-            zIndex: 999,
-            width: 40, height: 40, borderRadius: 20,
-            border: '1px solid rgba(var(--pb-gold-rgb),0.3)',
-            background: 'rgba(var(--pb-bg-rgb),0.85)',
-            color: 'rgba(var(--pb-gold-rgb),0.85)',
-            fontSize: 17,
-            cursor: 'pointer',
-            backdropFilter: 'blur(4px)',
-          }}
-        >
-          🐛
-        </button>
+        <div style={{
+          position: 'fixed', top: 'calc(10px + env(safe-area-inset-top))', right: 12, zIndex: 1000,
+          display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8, pointerEvents: 'none',
+        }}>
+          <div style={{ display: 'flex', gap: 8, pointerEvents: 'auto' }}>
+            <button
+              onClick={() => setFeedbackModal(true)}
+              aria-label="Report a bug"
+              style={{
+                width: 44, height: 44, borderRadius: 22,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                border: '1px solid rgba(var(--pb-gold-rgb),0.3)',
+                background: 'rgba(var(--pb-bg-rgb),0.85)', color: 'rgba(var(--pb-gold-rgb),0.9)',
+                fontSize: 18, cursor: 'pointer', backdropFilter: 'blur(4px)',
+              }}
+            >
+              🐛
+            </button>
+            {room && screen !== 'home' && screen !== 'end' && (
+              <button
+                onClick={() => setLeaveModal(true)}
+                aria-label="Leave room"
+                style={{
+                  minHeight: 44, padding: '0 14px', borderRadius: 10,
+                  border: '1px solid rgba(var(--pb-orange-rgb),0.35)',
+                  background: 'rgba(var(--pb-bg-rgb),0.85)', color: 'rgba(var(--pb-orange-rgb),0.95)',
+                  fontSize: 14, fontWeight: 700, cursor: 'pointer', backdropFilter: 'blur(4px)',
+                }}
+              >
+                ✕ Leave
+              </button>
+            )}
+          </div>
+          {room && screen !== 'home' && screen !== 'end' && (
+            <div style={{ pointerEvents: 'auto' }}>
+              <RoomCodeBadge code={room.code} />
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
