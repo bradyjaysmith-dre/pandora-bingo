@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import socket from '../socket.js';
+import RoomCodeBadge from './RoomCodeBadge.jsx';
 
 // ─── Search hook ──────────────────────────────────────────────────────────────
 // Supports Spotify search (when musicSource === 'spotify') and
@@ -176,9 +177,11 @@ function SearchPicker({ roomCode, musicSource, pool, selected, onToggle, limit, 
 // ─── Selected chips strip ─────────────────────────────────────────────────────
 
 function SelectedChips({ picks, onRemove, accentColor, limit }) {
-  // Always artist mode — song mode retired
+  // Nothing to show until there's a pick — the "N of 5 picked" line (ProgressDots)
+  // already conveys the empty state, so we render no placeholder (and no gap).
+  if (!picks.length) return null;
   const s = {
-    wrap: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12, minHeight: 32 },
+    wrap: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 },
     chip: { display: 'flex', alignItems: 'center', gap: 6, padding: '4px 10px 4px 8px', borderRadius: 16, background: accentColor + '22', border: `1px solid ${accentColor}66`, fontSize: 12, color: accentColor, fontWeight: 600 },
     chipThumb: { width: 18, height: 18, borderRadius: 3, objectFit: 'cover' },
     removeBtn: { background: 'none', border: 'none', color: accentColor, cursor: 'pointer', fontSize: 14, padding: 0, lineHeight: 1, marginLeft: 2 },
@@ -220,9 +223,44 @@ function ProgressDots({ count, limit, color }) {
   );
 }
 
+// ─── Pick-screen header (in-flow, no fixed overlay) ───────────────────────────
+// Row 1: title (wraps) + mascot/feedback icon. Row 2: ROOM + Leave (≥44px each).
+// Then the subtitle lines as children, full width. Replaces the global top-right
+// overlay on the pick screen so nothing floats over the header text at 360px.
+function PickHeader({ title, roomCode, onLeave, onFeedback, children }) {
+  return (
+    <div style={{ marginBottom: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 10 }}>
+        <div style={{ flex: 1, minWidth: 0, fontSize: 24, fontWeight: 700, color: 'var(--pb-cream)', lineHeight: 1.15, overflowWrap: 'anywhere' }}>{title}</div>
+        {onFeedback && (
+          <button onClick={onFeedback} aria-label="Report a bug" style={{
+            flexShrink: 0, width: 44, height: 44, borderRadius: 22,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            border: '1px solid rgba(var(--pb-gold-rgb),0.3)', background: 'rgba(var(--pb-bg-rgb),0.85)',
+            color: 'rgba(var(--pb-gold-rgb),0.9)', fontSize: 18, cursor: 'pointer',
+          }}>🐛</button>
+        )}
+      </div>
+      {(roomCode || onLeave) && (
+        <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+          {roomCode && <RoomCodeBadge code={roomCode} />}
+          {onLeave && (
+            <button onClick={onLeave} aria-label="Leave room" style={{
+              flex: 1, minHeight: 44, borderRadius: 10,
+              border: '1px solid rgba(var(--pb-orange-rgb),0.35)', background: 'rgba(var(--pb-bg-rgb),0.85)',
+              color: 'rgba(var(--pb-orange-rgb),0.95)', fontSize: 14, fontWeight: 700, cursor: 'pointer',
+            }}>✕ Leave</button>
+          )}
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
 // ─── Standard ────────────────────────────────────────────────────────────────
 
-function StandardPickScreen({ room, isHost, unconfirmedCount }) {
+function StandardPickScreen({ room, isHost, unconfirmedCount, onLeave, onFeedback }) {
   const [picks, setPicks] = useState([]);
   // Always artist mode — song mode retired
   const pool = room.artistPool || [];
@@ -248,13 +286,14 @@ function StandardPickScreen({ room, isHost, unconfirmedCount }) {
 
   return (
     <div style={s.wrap}>
-      <div style={s.title}>Pick your {LIMIT} artists</div>
-      <div style={s.sub}>{room.playlistName ? `Playlist: ${room.playlistName}` : 'Artist mode'}</div>
-      {room.playlistId ? (
-        <div style={{ ...s.predictionNote, color: 'var(--pb-aqua-lt)' }}>These artists are all on tonight's playlist — your picks will come up as it plays.</div>
-      ) : (
-        <div style={s.predictionNote}>Predictions only — your picks don't control what plays.</div>
-      )}
+      <PickHeader title={`Pick your ${LIMIT} artists`} roomCode={room.code} onLeave={onLeave} onFeedback={onFeedback}>
+        <div style={s.sub}>{room.playlistName ? `Playlist: ${room.playlistName}` : 'Artist mode'}</div>
+        {room.playlistId ? (
+          <div style={{ ...s.predictionNote, color: 'var(--pb-aqua-lt)' }}>These artists are all on tonight's playlist — your picks will come up as it plays.</div>
+        ) : (
+          <div style={s.predictionNote}>Predictions only — your picks don't control what plays.</div>
+        )}
+      </PickHeader>
 
       <ProgressDots count={picks.length} limit={LIMIT} color="var(--pb-blue)" />
       <SelectedChips picks={picks} onRemove={(item) => toggle(item)} accentColor="var(--pb-blue)" limit={LIMIT} />
@@ -281,7 +320,7 @@ function StandardPickScreen({ room, isHost, unconfirmedCount }) {
 
 // ─── Newlywed ─────────────────────────────────────────────────────────────────
 
-function NewlywedPickScreen({ room, isHost, unconfirmedCount }) {
+function NewlywedPickScreen({ room, isHost, unconfirmedCount, onLeave, onFeedback }) {
   const [phase, setPhase] = useState('mains');
   const [mains, setMains] = useState([]);
   const [backups, setBackups] = useState([]);
@@ -336,9 +375,10 @@ function NewlywedPickScreen({ room, isHost, unconfirmedCount }) {
 
   return (
     <div style={s.wrap}>
-      <div style={s.title}>Newlywed Bingo — Artist mode</div>
-      <div style={s.sub}>{room.playlistName ? `Playlist: ${room.playlistName}` : 'Artist mode'}</div>
-      <div style={s.predictionNote}>Predictions only — your picks don't control what plays.</div>
+      <PickHeader title="Newlywed Bingo — Artist mode" roomCode={room.code} onLeave={onLeave} onFeedback={onFeedback}>
+        <div style={s.sub}>{room.playlistName ? `Playlist: ${room.playlistName}` : 'Artist mode'}</div>
+        <div style={s.predictionNote}>Predictions only — your picks don't control what plays.</div>
+      </PickHeader>
 
       {/* Step bar */}
       <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
@@ -403,7 +443,7 @@ function NewlywedPickScreen({ room, isHost, unconfirmedCount }) {
 
 // ─── Gong Show ────────────────────────────────────────────────────────────────
 
-function GongShowPickScreen({ room, isHost, unconfirmedCount }) {
+function GongShowPickScreen({ room, isHost, unconfirmedCount, onLeave, onFeedback }) {
   const [phase, setPhase] = useState('mains');
   const [mains, setMains] = useState([]);
   const [gongs, setGongs] = useState([]);
@@ -441,9 +481,10 @@ function GongShowPickScreen({ room, isHost, unconfirmedCount }) {
 
   return (
     <div style={s.wrap}>
-      <div style={s.title}>Gong Show Bingo — Artist mode</div>
-      <div style={s.sub}>{room.playlistName ? `Playlist: ${room.playlistName}` : 'Artist mode'}</div>
-      <div style={s.predictionNote}>Predictions only — your picks don't control what plays.</div>
+      <PickHeader title="Gong Show Bingo — Artist mode" roomCode={room.code} onLeave={onLeave} onFeedback={onFeedback}>
+        <div style={s.sub}>{room.playlistName ? `Playlist: ${room.playlistName}` : 'Artist mode'}</div>
+        <div style={s.predictionNote}>Predictions only — your picks don't control what plays.</div>
+      </PickHeader>
 
       {/* Phase tabs */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
@@ -572,26 +613,26 @@ function PickFooter({ isHost, unconfirmedCount = 0, children }) {
       }}>
         <div style={{
           maxWidth: 700, margin: '0 auto',
-          padding: '12px 16px calc(12px + env(safe-area-inset-bottom))',
-          display: 'flex', flexDirection: 'column', gap: 10,
+          padding: '10px 16px calc(10px + env(safe-area-inset-bottom))',
+          display: 'flex', flexDirection: 'column', gap: 8,
         }}>
-          {children}
           {showBanner && (
-            <div style={{
-              background:'var(--pb-bg)', border:'1px solid rgba(var(--pb-gold-rgb),0.5)', borderRadius:12,
-              padding:'12px 16px', textAlign:'center' }}>
-              <div style={{ fontSize:14, color:'var(--pb-cream-dim)', marginBottom:8 }}>
-                {unconfirmedCount} player{unconfirmedCount > 1 ? 's' : ''} still picking
-              </div>
-              <button
-                onClick={() => socket.emit('host:force_start')}
-                style={{ width: '100%', minHeight:48, padding:'10px 24px', borderRadius:10, border:'1px solid var(--pb-gold)', cursor:'pointer',
-                  background:'var(--pb-gold-dk)', color:'var(--pb-gold)', fontWeight:700, fontSize:15,
-                  fontFamily:"'Nunito', sans-serif", letterSpacing:'0.05em' }}>
-                ▶ Start game anyway
-              </button>
+            <div style={{ fontSize:13, color:'var(--pb-cream-dim)', textAlign:'center' }}>
+              {unconfirmedCount} player{unconfirmedCount > 1 ? 's' : ''} still picking
             </div>
           )}
+          <div style={{ display:'flex', gap:8 }}>
+            {hasButton && <div style={{ flex: showBanner ? 2 : 1, minWidth:0 }}>{children}</div>}
+            {showBanner && (
+              <button
+                onClick={() => socket.emit('host:force_start')}
+                style={{ flex:1, minHeight:50, padding:'0 12px', borderRadius:10, border:'1px solid var(--pb-gold)', cursor:'pointer',
+                  background:'var(--pb-gold-dk)', color:'var(--pb-gold)', fontWeight:700, fontSize:14,
+                  fontFamily:"'Nunito', sans-serif" }}>
+                ▶ Start anyway
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </>
@@ -618,23 +659,24 @@ function GraceOverlay({ seconds }) {
   );
 }
 
-export default function PickScreen({ room, playerId, isHost, graceSecondsLeft }) {
+export default function PickScreen({ room, playerId, isHost, graceSecondsLeft, onLeave, onFeedback }) {
   if (!room) return null;
   const unconfirmedCount = isHost ? (room.players || []).filter(p => !p.confirmed).length : 0;
+  const hdr = { onLeave, onFeedback };
   return (
     <>
       {graceSecondsLeft && <GraceOverlay seconds={graceSecondsLeft} />}
-      {room.gameMode === 'newlywed' && <NewlywedPickScreen room={room} playerId={playerId} isHost={isHost} unconfirmedCount={unconfirmedCount} />}
-      {room.gameMode === 'gongshow' && <GongShowPickScreen room={room} playerId={playerId} isHost={isHost} unconfirmedCount={unconfirmedCount} />}
-      {room.gameMode === 'djbattle' && <DJBattlePickScreen room={room} playerId={playerId} isHost={isHost} unconfirmedCount={unconfirmedCount} />}
-      {room.gameMode !== 'newlywed' && room.gameMode !== 'gongshow' && room.gameMode !== 'djbattle' && <StandardPickScreen room={room} playerId={playerId} isHost={isHost} unconfirmedCount={unconfirmedCount} />}
+      {room.gameMode === 'newlywed' && <NewlywedPickScreen room={room} playerId={playerId} isHost={isHost} unconfirmedCount={unconfirmedCount} {...hdr} />}
+      {room.gameMode === 'gongshow' && <GongShowPickScreen room={room} playerId={playerId} isHost={isHost} unconfirmedCount={unconfirmedCount} {...hdr} />}
+      {room.gameMode === 'djbattle' && <DJBattlePickScreen room={room} playerId={playerId} isHost={isHost} unconfirmedCount={unconfirmedCount} {...hdr} />}
+      {room.gameMode !== 'newlywed' && room.gameMode !== 'gongshow' && room.gameMode !== 'djbattle' && <StandardPickScreen room={room} playerId={playerId} isHost={isHost} unconfirmedCount={unconfirmedCount} {...hdr} />}
     </>
   );
 }
 
 // ─── DJ Battle ────────────────────────────────────────────────────────────────
 
-function DJBattlePickScreen({ room, playerId, isHost, unconfirmedCount }) {
+function DJBattlePickScreen({ room, playerId, isHost, unconfirmedCount, onLeave, onFeedback }) {
   const [picks, setPicks] = useState([]);
   // DJ Battle is always artist mode
   const pool = room.artistPool || [];
@@ -664,8 +706,9 @@ function DJBattlePickScreen({ room, playerId, isHost, unconfirmedCount }) {
   if (isHost) {
     return (
       <div style={s.wrap}>
-        <div style={s.title}>🎧 DJ Battle</div>
-        <div style={s.sub}>You're the DJ — no picks needed. Players are choosing their artists now.</div>
+        <PickHeader title="🎧 DJ Battle" roomCode={room.code} onLeave={onLeave} onFeedback={onFeedback}>
+          <div style={s.sub}>You're the DJ — no picks needed. Players are choosing their artists now.</div>
+        </PickHeader>
         {room.playlistName && (
           <div style={{ padding: '14px 16px', borderRadius: 8, background: 'rgba(var(--pb-aqua-rgb),0.08)', border: '1px solid rgba(var(--pb-aqua-rgb),0.3)', marginBottom: 16 }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: purple, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>Your playlist</div>
@@ -683,9 +726,10 @@ function DJBattlePickScreen({ room, playerId, isHost, unconfirmedCount }) {
 
   return (
     <div style={s.wrap}>
-      <div style={s.title}>🎧 DJ Battle — Artist mode</div>
-      <div style={s.sub}>Pick {LIMIT} artists you think the DJ will play.</div>
-      <div style={s.predictionNote}>Predictions only — your picks don't control what plays.</div>
+      <PickHeader title="🎧 DJ Battle — Artist mode" roomCode={room.code} onLeave={onLeave} onFeedback={onFeedback}>
+        <div style={s.sub}>Pick {LIMIT} artists you think the DJ will play.</div>
+        <div style={s.predictionNote}>Predictions only — your picks don't control what plays.</div>
+      </PickHeader>
 
       {/* Playlist info */}
       {(room.playlistName || room.playlistHint) && (

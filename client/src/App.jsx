@@ -323,7 +323,7 @@ export default function App() {
       {screen === 'home' && <HomeScreen spotifyConnected={!!spotifyTokens} spotifyAccessToken={spotifyTokens?.accessToken} onLeaderboard={() => navigateTo('leaderboard')} />}
       {screen === 'leaderboard' && <LeaderboardScreen onBack={() => navigateTo('home')} />}
       {screen === 'lobby' && <LobbyScreen room={room} playerId={playerId} isHost={isHost} />}
-      {screen === 'pick' && <PickScreen room={room} playerId={playerId} isHost={isHost} graceSecondsLeft={graceSecondsLeft} />}
+      {screen === 'pick' && <PickScreen room={room} playerId={playerId} isHost={isHost} graceSecondsLeft={graceSecondsLeft} onLeave={() => setLeaveModal(true)} onFeedback={() => setFeedbackModal(true)} />}
       {screen === 'waiting' && (
         <div style={{ display:'flex', alignItems:'center', justifyContent:'center', minHeight:'100vh' }}>
           <div style={{ textAlign:'center' }}>
@@ -349,7 +349,8 @@ export default function App() {
           share a row; the room-code badge sits below them. All tap targets ≥44px.
           The outer box is click-through (pointerEvents:none) so it never blocks
           taps on content behind it; only the controls themselves are tappable. */}
-      {!leaveModal && !feedbackModal && (
+      {/* Pick screen renders its controls in-flow (PickHeader), so skip the overlay there. */}
+      {!leaveModal && !feedbackModal && screen !== 'pick' && (
         <div style={{
           position: 'fixed', top: 'calc(10px + env(safe-area-inset-top))', right: 12, zIndex: 1000,
           display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8, pointerEvents: 'none',
