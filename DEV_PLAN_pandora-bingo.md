@@ -101,7 +101,7 @@ See feature spec below. Manual/copy-paste only for v1 — no new external API in
 
 ---
 
-### Session 6 — Beta readiness pass 🔶 (feedback mechanism + leaderboard persistence fix done; PWA checklist, cross-browser pass, and Android scaling bug are on-device work, still open)
+### Session 6 — Beta readiness pass 🔶 (feedback mechanism + leaderboard persistence fix done; **Android scaling / pick-screen blank-gap bug RESOLVED in v14** — see 2026-12-13 log; PWA checklist + cross-browser pass still on-device work)
 **Tasks:**
 - Close out the pending v12.1 PWA on-device testing checklist: Android install flow, iOS Add to Home Screen, standalone launch, background reminder notification, Wake Lock behavior
 - Cross-browser pass specifically targeting the button/safe-area bug class from Session 1, since it varies by device
@@ -306,7 +306,7 @@ Dre tested Session 2 against the live Railway deploy (iOS Safari hosting, Androi
 **Not yet done — needs Dre's on-device pass, and stays flagged rather than blocking:**
 - PWA on-device testing checklist (Android install, iOS Add to Home Screen, standalone launch, background reminder notification, Wake Lock)
 - Cross-browser pass targeting the Session 1 button/safe-area bug class
-- Android Chrome scaling bug investigation (flagged 2026-09-21, still unresolved)
+- ~~Android Chrome scaling bug (flagged 2026-09-21)~~ — **RESOLVED in v14** (fluid `100dvh` pick/game layouts; the "whole app too small" part was Chrome's per-site "Request desktop site") — see the 2026-12-13 v14 delivery-log entry
 - "How to Play" video/GIF (Session 5, blocked on content)
 
 **Next:** once Dre completes the on-device items above (or decides to defer them further), Sessions 1-6 will all be through their initial build pass. No Session 7 is defined yet in this plan.

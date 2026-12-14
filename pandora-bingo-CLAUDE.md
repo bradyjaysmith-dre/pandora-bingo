@@ -140,9 +140,22 @@ the full decision log and open questions.
   track as of September 2026 — read that file first, it's more current than
   this one for anything about what's shipped vs. what's still open,
   especially real-device testing status.
-- An Android Chrome rendering bug was flagged 2026-09-21 (pick screen
-  renders with an unexpectedly large blank area on at least one real
-  device) — root cause not yet found, see DEV_PLAN Session 6.
+- **RESOLVED (v14, 2026-12-13):** the Android Chrome pick-screen "large blank
+  area / too small" bug (flagged 2026-09-21). Two causes: (1) a layout bug — the
+  search-results pane was hard-capped at 280px above a `position:fixed` footer, so
+  short content left a big void; fixed by making Pick/Game screens fluid `100dvh`
+  mobile-first layouts (see v14/v14.1 in the README changelog + DEV_PLAN). (2) the
+  "whole app tiny / narrow column" symptom was **Chrome's per-site "Request desktop
+  site" being ON** (overrides the viewport meta → ~980px desktop layout scaled down)
+  — an environment setting, not a code bug.
+- **PWA / "Request desktop site" gotcha (keep in mind for any future mobile-layout
+  report):** the app is usually run as an **installed standalone PWA** (`display:
+  standalone`, no Chrome ⋮ menu). Chrome's "Request desktop site" is remembered
+  *per-site* and overrides `width=device-width`; the standalone PWA inherits it and
+  gives no way to toggle it. If a phone shows the app desktop-width/tiny, it's this —
+  clear Desktop-site in a normal tab, then re-install the PWA (or Clear & reset site
+  data). The code/meta are correct. Full note in `README_pandora-bingo.md` → PWA
+  Troubleshooting.
 
 ## Suite-Wide Conventions (apply where relevant)
 - Complete replacement files for complex components; targeted edits for simple changes

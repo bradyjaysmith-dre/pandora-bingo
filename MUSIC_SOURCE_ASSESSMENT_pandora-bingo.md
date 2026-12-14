@@ -1,7 +1,9 @@
 # Music Source Assessment — Pandora Bingo
 
+> **STATUS (updated 2026-12-14): Phase 1 SHIPPED + deployed** (README v13.5.0). All six items below were built — artist-name normalization, song-length-aware listening, durable AudD budget guard, longer clip + silence gate + smarter retry, Spotify server-side lockdown, device persistence + loopback guidance — plus a follow-up **Apple Music confidence gate** added after the first on-device test showed AudD misattributing wrong artists on a phone mic. The §5 open questions are answered inline. Current status, on-device findings, and remaining tuning live in `DEV_PLAN_pandora-bingo.md`'s delivery log (entries dated 2026-12-12 → 2026-12-13). This document is kept as the original assessment/rationale.
+
 **Date:** 2026-12-12
-**Author:** Claude Code (assess & plan only — no code changed this session)
+**Author:** Claude Code (assess & plan only — no code changed *in that session*; Phase 1 was built in later sessions — see status banner above)
 **Inputs:** `MUSIC_SOURCE_REVIEW_BRIEF_pandora-bingo (1).md` (the review brief) and
 `MUSIC_SOURCE_INVESTIGATION_pandora-bingo.md` (the original research report).
 **Method:** every claim below was checked against the actual source in this repo
