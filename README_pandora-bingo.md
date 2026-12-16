@@ -635,6 +635,19 @@ pandora-bingo/
 
 ## Roadmap
 
+### ▶️ Next Up — Bring Chad on as a collaborator (added 2026-12-16)
+
+Chad is joining development, working from his own laptop with his own Claude Code. The shared rules both Claudes follow are in the root `CLAUDE.md`, merged 2026-12-16 in PR #1. They cover pulling first, reading the DEV_PLAN, using a branch + PR per change because `main` auto-deploys to Railway, testing on a real phone, logging a handoff in the Delivery Log, and handling secrets.
+
+- [x] Write the shared `CLAUDE.md` and merge it to `main`
+- [x] Move the old `docs/` scratch folder to `~/backups/pandora-bingo-docs-2026-12/` and gitignore `docs/`
+- [ ] **Chad creates a GitHub account** (if he doesn't have one) and sends Dre his username
+- [ ] **Add Chad as a collaborator** on the GitHub repo (give Claude his username and it can send the invite)
+- [ ] **Send Chad the `.env` keys privately** (e.g. from KeePassXC), never by text, email, or GitHub. Decide whether he shares Dre's AudD key/quota or gets his own
+- [ ] **Decide Chad's Railway access:** none, view-only, or deploy
+- [ ] **Chad's first Claude session:** "Download the pandora-bingo project from GitHub, read CLAUDE.md and the DEV_PLAN, and get it running." Then have him make one small practice change through a branch + PR so you both learn the review/merge flow
+- [ ] **Set up a shared to-do list** (GitHub Issues) so each person claims a task before starting and you don't edit the same area at the same time
+
 ### Completed
 
 - v1 — Core multiplayer, room codes, song mode
