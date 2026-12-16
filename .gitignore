@@ -34,3 +34,6 @@ Thumbs.db
 
 # PIDs
 *.pid
+
+# Local scratch docs/screenshots - not shared
+docs/
