@@ -122,7 +122,7 @@ export default function LobbyScreen({ room, playerId, isHost }) {
         </div>
 
         <div style={s.meta}>
-          <span style={s.metaBadge}>{room.genre}</span>
+          {room.genre && <span style={s.metaBadge}>{room.genre}</span>}
           {room.gameMode === 'bingo'
             ? <span style={s.metaBadge}>Any line wins · no time limit</span>
             : room.gameMode === 'party'
