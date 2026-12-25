@@ -1,0 +1,196 @@
+// Bingo Night — song pools, one per theme night.
+//
+// A theme night is a song pool here (server: what goes on cards + how a played
+// title is matched) plus a look on the client (client/src/bingo/themes.jsx:
+// card colors, free-square art, decorations). The theme id ties the two
+// together; add a night by adding a pool here and a look there.
+//
+// Each card holds 24 songs + the FREE center, so a pool of ~45 puts a little
+// over half the pool on every card: hits come often enough for a party, and
+// ~20 off-card songs are left to swap in.
+//
+// `short` is what fits on a square on a phone. `aliases` are extra title
+// spellings a recognizer (AudD / Spotify) may report. Matching is by
+// normalized TITLE, so any artist's version of the song counts.
+
+const FREE = 'FREE';
+
+const CLASSIC = [
+  { id: 'dontstopbel', title: "Don't Stop Believin'", artist: 'Journey', aliases: ['dont stop believing'] },
+  { id: 'sweetcar',    title: 'Sweet Caroline', artist: 'Neil Diamond' },
+  { id: 'dancingq',    title: 'Dancing Queen', artist: 'ABBA' },
+  { id: 'billiejean',  title: 'Billie Jean', artist: 'Michael Jackson' },
+  { id: 'wannadance',  title: 'I Wanna Dance with Somebody', artist: 'Whitney Houston',
+    aliases: ['i wanna dance with somebody who loves me', 'i want to dance with somebody'] },
+  { id: 'prayer',      title: "Livin' on a Prayer", artist: 'Bon Jovi', aliases: ['living on a prayer'] },
+  { id: 'september',   title: 'September', artist: 'Earth, Wind & Fire' },
+  { id: 'uptown',      title: 'Uptown Funk', artist: 'Mark Ronson ft. Bruno Mars' },
+  { id: 'shutupdance', title: 'Shut Up and Dance', artist: 'Walk the Moon' },
+  { id: 'brightside',  title: 'Mr. Brightside', artist: 'The Killers', aliases: ['mr brightside', 'mister brightside'] },
+  { id: 'heyya',       title: 'Hey Ya!', artist: 'OutKast' },
+  { id: 'girlsfun',    title: 'Girls Just Want to Have Fun', artist: 'Cyndi Lauper', aliases: ['girls just wanna have fun'] },
+  { id: 'dontstopme',  title: "Don't Stop Me Now", artist: 'Queen' },
+  { id: 'bohemian',    title: 'Bohemian Rhapsody', artist: 'Queen' },
+  { id: 'twistshout',  title: 'Twist and Shout', artist: 'The Beatles' },
+  { id: 'respect',     title: 'Respect', artist: 'Aretha Franklin' },
+  { id: 'stayin',      title: "Stayin' Alive", artist: 'Bee Gees', aliases: ['staying alive'] },
+  { id: 'ymca',        title: 'Y.M.C.A.', artist: 'Village People', aliases: ['ymca'] },
+  { id: 'celebration', title: 'Celebration', artist: 'Kool & The Gang' },
+  { id: 'loveshack',   title: 'Love Shack', artist: "The B-52's" },
+  { id: 'footloose',   title: 'Footloose', artist: 'Kenny Loggins' },
+  { id: 'gotfeeling',  title: 'I Gotta Feeling', artist: 'Black Eyed Peas' },
+  { id: 'wakemeup',    title: 'Wake Me Up Before You Go-Go', artist: 'Wham!', aliases: ['wake me up before you go go'] },
+  { id: 'cantstop',    title: "Can't Stop the Feeling!", artist: 'Justin Timberlake' },
+  { id: 'shakeitoff',  title: 'Shake It Off', artist: 'Taylor Swift' },
+  { id: 'single',      title: 'Single Ladies (Put a Ring on It)', short: 'Single Ladies', artist: 'Beyoncé', aliases: ['single ladies'] },
+  { id: 'crazylove',   title: 'Crazy in Love', artist: 'Beyoncé' },
+  { id: 'hips',        title: "Hips Don't Lie", artist: 'Shakira' },
+  { id: 'wannabe',     title: 'Wannabe', artist: 'Spice Girls' },
+  { id: 'babyone',     title: '...Baby One More Time', short: 'Baby One More Time', artist: 'Britney Spears' },
+  { id: 'byebye',      title: 'Bye Bye Bye', artist: '*NSYNC' },
+  { id: 'sweetchild',  title: "Sweet Child o' Mine", artist: "Guns N' Roses", aliases: ['sweet child of mine'] },
+  { id: 'allnight',    title: 'You Shook Me All Night Long', artist: 'AC/DC' },
+  { id: 'poursugar',   title: 'Pour Some Sugar on Me', artist: 'Def Leppard' },
+  { id: 'africa',      title: 'Africa', artist: 'Toto' },
+  { id: 'takeonme',    title: 'Take On Me', artist: 'a-ha' },
+  { id: 'eclipse',     title: 'Total Eclipse of the Heart', artist: 'Bonnie Tyler' },
+  { id: 'survive',     title: 'I Will Survive', artist: 'Gloria Gaynor' },
+  { id: 'browneyed',   title: 'Brown Eyed Girl', artist: 'Van Morrison' },
+  { id: 'buttercup',   title: 'Build Me Up Buttercup', artist: 'The Foundations' },
+  { id: 'partyusa',    title: 'Party in the U.S.A.', artist: 'Miley Cyrus', aliases: ['party in the usa'] },
+  { id: 'rollingdeep', title: 'Rolling in the Deep', artist: 'Adele' },
+  { id: 'blinding',    title: 'Blinding Lights', artist: 'The Weeknd' },
+  { id: 'levitating',  title: 'Levitating', artist: 'Dua Lipa' },
+  { id: 'badromance',  title: 'Bad Romance', artist: 'Lady Gaga' },
+];
+
+// Christmas pool — carried over from the 2026 /xmas build (PR #3, closed).
+const CHRISTMAS = [
+  { id: 'aiwfc',       title: 'All I Want for Christmas Is You', artist: 'Mariah Carey' },
+  { id: 'jbrock',      title: 'Jingle Bell Rock', artist: 'Bobby Helms' },
+  { id: 'rockin',      title: "Rockin' Around the Christmas Tree", artist: 'Brenda Lee', aliases: ['rocking around the christmas tree'] },
+  { id: 'lastxmas',    title: 'Last Christmas', artist: 'Wham!' },
+  { id: 'feliz',       title: 'Feliz Navidad', artist: 'José Feliciano' },
+  { id: 'wonderful',   title: "It's the Most Wonderful Time of the Year", short: 'Most Wonderful Time of the Year', artist: 'Andy Williams',
+    aliases: ['the most wonderful time of the year', 'most wonderful time of the year'] },
+  { id: 'hollyjolly',  title: 'A Holly Jolly Christmas', short: 'Holly Jolly Christmas', artist: 'Burl Ives', aliases: ['holly jolly christmas'] },
+  { id: 'beginning',   title: "It's Beginning to Look a Lot Like Christmas", short: 'Beginning to Look a Lot Like Christmas', artist: 'Michael Bublé',
+    aliases: ['beginning to look a lot like christmas'] },
+  { id: 'letitsnow',   title: 'Let It Snow! Let It Snow! Let It Snow!', short: 'Let It Snow!', artist: 'Dean Martin', aliases: ['let it snow'] },
+  { id: 'whitexmas',   title: 'White Christmas', artist: 'Bing Crosby' },
+  { id: 'xmassong',    title: 'The Christmas Song (Chestnuts Roasting on an Open Fire)', short: 'The Christmas Song (Chestnuts)', artist: 'Nat King Cole',
+    aliases: ['christmas song', 'chestnuts roasting on an open fire', 'christmas song merry christmas to you'] },
+  { id: 'merrylittle', title: 'Have Yourself a Merry Little Christmas', artist: 'Judy Garland' },
+  { id: 'santacomin',  title: "Santa Claus Is Comin' to Town", artist: 'Bruce Springsteen', aliases: ['santa claus is coming to town'] },
+  { id: 'sleighride',  title: 'Sleigh Ride', artist: 'The Ronettes' },
+  { id: 'winterwond',  title: 'Winter Wonderland', artist: 'Darlene Love' },
+  { id: 'silverbells', title: 'Silver Bells', artist: 'Bing Crosby' },
+  { id: 'bluexmas',    title: 'Blue Christmas', artist: 'Elvis Presley' },
+  { id: 'runrudolph',  title: 'Run Rudolph Run', artist: 'Chuck Berry', aliases: ['run run rudolph'] },
+  { id: 'rudolph',     title: 'Rudolph the Red-Nosed Reindeer', artist: 'Gene Autry' },
+  { id: 'frosty',      title: 'Frosty the Snowman', artist: 'Gene Autry' },
+  { id: 'jinglebells', title: 'Jingle Bells', artist: 'Frank Sinatra' },
+  { id: 'herecomes',   title: 'Here Comes Santa Claus', artist: 'Gene Autry', aliases: ['here comes santa claus right down santa claus lane'] },
+  { id: 'homeforxmas', title: "I'll Be Home for Christmas", artist: 'Bing Crosby' },
+  { id: 'babycold',    title: "Baby, It's Cold Outside", artist: 'Dean Martin' },
+  { id: 'santababy',   title: 'Santa Baby', artist: 'Eartha Kitt' },
+  { id: 'wonderfulxt', title: 'Wonderful Christmastime', artist: 'Paul McCartney' },
+  { id: 'happyxmas',   title: 'Happy Xmas (War Is Over)', artist: 'John Lennon', aliases: ['happy xmas', 'happy christmas war is over'] },
+  { id: 'theyknow',    title: "Do They Know It's Christmas?", artist: 'Band Aid' },
+  { id: 'merryevery',  title: 'Merry Christmas Everyone', artist: "Shakin' Stevens" },
+  { id: 'underneath',  title: 'Underneath the Tree', artist: 'Kelly Clarkson' },
+  { id: 'mistletoe',   title: 'Mistletoe', artist: 'Justin Bieber' },
+  { id: 'babyplease',  title: 'Christmas (Baby Please Come Home)', artist: 'Darlene Love' },
+  { id: 'saintnick',   title: 'Little Saint Nick', artist: 'The Beach Boys' },
+  { id: 'grinch',      title: "You're a Mean One, Mr. Grinch", artist: 'Thurl Ravenscroft', aliases: ['mr grinch'] },
+  { id: 'silentnight', title: 'Silent Night', artist: 'Bing Crosby' },
+  { id: 'holynight',   title: 'O Holy Night', artist: 'Josh Groban', aliases: ['oh holy night'] },
+  { id: 'joyworld',    title: 'Joy to the World', artist: 'Nat King Cole' },
+  { id: 'deckhalls',   title: 'Deck the Halls', artist: 'Nat King Cole', aliases: ['deck the hall'] },
+  { id: 'drummerboy',  title: 'The Little Drummer Boy', short: 'Little Drummer Boy', artist: 'Bing Crosby & David Bowie',
+    aliases: ['little drummer boy', 'peace on earth little drummer boy'] },
+  { id: 'carolbells',  title: 'Carol of the Bells', artist: 'Pentatonix' },
+  { id: 'hark',        title: 'Hark! The Herald Angels Sing', artist: 'Mariah Carey' },
+  { id: 'treefarm',    title: 'Christmas Tree Farm', artist: 'Taylor Swift' },
+  { id: 'santatell',   title: 'Santa Tell Me', artist: 'Ariana Grande' },
+  { id: 'stepinto',    title: 'Step Into Christmas', artist: 'Elton John' },
+  { id: 'pleasecome',  title: 'Please Come Home for Christmas', artist: 'Eagles' },
+];
+
+const THEMES = {
+  classic:   { id: 'classic',   label: 'Classic Party Hits', songs: CLASSIC },
+  christmas: { id: 'christmas', label: 'Christmas',          songs: CHRISTMAS },
+};
+const DEFAULT_THEME = 'classic';
+
+// Normalize a title for comparison: strip accents, apostrophes, punctuation,
+// a leading "the", and collapse whitespace.
+function normTitle(str) {
+  let s = (str || '')
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[’'`]/g, '')
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (s.startsWith('the ')) s = s.slice(4);
+  return s;
+}
+
+// Every normalized form a played title could reasonably match on: the whole
+// title, the title with any "(...)"/"[...]" removed ("(feat. X)", "(Remastered)"),
+// and the title cut at a " - " suffix ("White Christmas - Remastered 2019").
+function titleCandidates(title) {
+  const raw = String(title || '');
+  const noDash = raw.split(/\s[-–—]\s/)[0];
+  const noParens = (s) => s.replace(/[(\[][^)\]]*[)\]]/g, ' ');
+  const forms = [raw, noDash, noParens(raw), noParens(noDash)];
+  return [...new Set(forms.map(normTitle).filter(Boolean))];
+}
+
+// Keys never indexed: too generic to identify one song
+// (e.g. Darlene Love's "Christmas (Baby Please Come Home)" strips to "christmas").
+const NEVER_INDEX = new Set(['christmas']);
+
+const INDEXES = {}; // themeId → Map(normalized title → song id)
+for (const theme of Object.values(THEMES)) {
+  const index = new Map();
+  for (const song of theme.songs) {
+    for (const k of [song.title, ...(song.aliases || [])]) {
+      for (const c of titleCandidates(k)) {
+        if (NEVER_INDEX.has(c)) continue;
+        if (!index.has(c)) index.set(c, song.id);
+      }
+    }
+  }
+  INDEXES[theme.id] = index;
+}
+
+function resolveTheme(themeId) {
+  return THEMES[themeId] ? themeId : DEFAULT_THEME;
+}
+
+// The songs a client needs to draw cards and the host's mark list.
+function getSongs(themeId) {
+  return THEMES[resolveTheme(themeId)].songs.map(({ id, title, short, artist }) => ({
+    id, title, short: short || title, artist,
+  }));
+}
+
+function listThemes() {
+  return Object.values(THEMES).map(({ id, label, songs }) => ({ id, label, songCount: songs.length }));
+}
+
+// Find the pool song a played title belongs to, or null.
+function matchSong(themeId, title) {
+  const id = resolveTheme(themeId);
+  const index = INDEXES[id];
+  for (const c of titleCandidates(title)) {
+    if (index.has(c)) return THEMES[id].songs.find(s => s.id === index.get(c)) || null;
+  }
+  return null;
+}
+
+module.exports = { FREE, DEFAULT_THEME, resolveTheme, getSongs, listThemes, matchSong, normTitle };
