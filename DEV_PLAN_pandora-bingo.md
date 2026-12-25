@@ -454,6 +454,8 @@ Dre decided the Christmas event should be a real game mode, not a separate app. 
 - Scripted socket test (16/16 pass): room with Christmas pool, 25-square cards with FREE center and no duplicates, swap rules (no center, no duplicates), marking refused before the music starts, late joiner during swap and mid-game, all-ready → playing with no clock, matching "- Remastered 2019" / "(feat. …)" titles, BINGO 1st place, game continues after BINGO, off-list song reported, un-mark revokes BINGO, end game → first BINGO wins. Title matcher spot-checked on tricky Classic titles (Y.M.C.A., …Baby One More Time, Sweet Child O' Mine).
 - Desktop Chrome at ~520px (Claude driving, a scripted second player): created a Christmas room → swap screen (garland, turkey, countdown) → swapped a song → started the music → marked a full row from the host tab → BINGO overlay → daubed card with win glow → caller board → End screen ("First to BINGO!", places) → Play again as Classic (bunting, colored header, star). No console or server errors.
 
+**Dre's check (2026-12-25):** Dre tested it in a browser himself: "seems to work ok, as a starting point." Browser only, not a phone.
+
 **NOT verified:** no real phone yet (layout at true 360–412px widths, tap targets, sheets vs. the home bar); no real mic (AudD) or Spotify detection against real music; the 5-minute auto-start timer (logic is in place, only the manual/ready paths were exercised); iOS Safari.
 
 **Open / next:** Dre's phone test; Chad's review of the PR; possible follow-ups: more theme nights (one pool + one look each), let the host see the theme's song list to build a playlist, swap-window clock uses each phone's own time (small skew possible).
