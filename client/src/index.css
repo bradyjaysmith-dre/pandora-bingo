@@ -73,3 +73,11 @@ button {
 .btn-glow-red:hover {
   box-shadow: 0 0 12px rgba(242, 107, 29, 0.5), 0 0 24px rgba(242, 107, 29, 0.2);
 }
+
+/* ── Bingo Night (client/src/components/BingoNight.jsx) ── */
+@keyframes bnStamp { 0% { transform: scale(1.8); opacity: 0; } 60% { transform: scale(.92); opacity: .9; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes bnPop { 0% { transform: scale(.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes bnFall { 0% { transform: translateY(-10vh); } 100% { transform: translateY(110vh); } }
+/* Christmas theme garland bulbs (ChristmasArt.jsx) */
+.xm-bulb { animation: xmTwinkle 2.4s ease-in-out infinite; }
+@keyframes xmTwinkle { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }

@@ -98,7 +98,7 @@ the full decision log and open questions.
   were deliberately left untouched throughout.
 
 ## Game modes & music→picks link
-- **Modes:** `standard`, `party`, `newlywed`, `gongshow`, `djbattle` (in
+- **Modes:** `standard`, `party`, `bingo` (Bingo Night, see below), `newlywed`, `gongshow`, `djbattle` (in
   `server/game.js`; copy/accents in `client/src/gameModeInfo.js`). **Party mode**
   (added 2026-11-27) is casual/social: a shared pick Board where every picked
   artist is visible but who picked it stays hidden until it plays, reveal-on-play
@@ -110,6 +110,12 @@ the full decision log and open questions.
   so players can only pick artists that are actually on tonight's playlist and
   their picks reliably come up. Falls back to the static shuffled pool
   (`server/dynamic-songs.js`) when no playlist is chosen.
+
+## Bingo Night (`gameMode: 'bingo'`, added 2026-12-25)
+- Classic 5×5 song card, auto-daub, any line wins, places for 2nd/3rd, no clock. The picking phase is a 5-minute card swap window.
+- Played songs are matched by **title** against the room's theme pool (`server/bingo-pools.js`), so any artist's version counts.
+- **Theme nights** = a song pool in `server/bingo-pools.js` + a look in `client/src/bingo/themes.jsx` with the same id. Stored on the room (`room.bingoTheme`), so all players see it. Today: `classic`, `christmas`.
+- UI: `client/src/components/BingoNight.jsx`, plugged into GameScreen/App/Home/Lobby/End.
 
 ## Music source (AudD / Spotify) — current state
 - **AudD is the primary engine** and the only source whose terms allow a public/

@@ -114,6 +114,17 @@ See feature spec below. Manual/copy-paste only for v1 — no new external API in
 
 ---
 
+### Session 7 — Bingo Night mode (5×5 song card + theme nights) 🔶 (code complete, build + scripted socket test + desktop-browser run-through; NOT yet on a real phone)
+**Why:** Dre wants a classic church-basement bingo game inside the main app: a real 5×5 card, a standard bingo look, and "skins"/graphical overlays so theme nights (Christmas first) can be deployed. Replaces the standalone `/xmas` build (PR #3, closed unmerged 2026-12-25).
+
+**Decisions (Dre, 2026-12-25):** name **Bingo Night** (the "Party" name was taken); **auto-daub** (the app marks cards and calls BINGO); songs come from **curated lists** per theme (AudD-safe for the public build); skip a separate Christmas build.
+
+**Acceptance criteria:** a host can pick Bingo Night + a theme night, everyone gets a card, can swap songs for 5 minutes, squares daub themselves from mic / Spotify / manual marks, any line wins with 2nd/3rd place, and every player sees the room's theme, all on real phones.
+
+**Files:** `server/bingo-pools.js` (new), `server/game.js`, `server/index.js`, `client/src/components/BingoNight.jsx` (new), `client/src/bingo/themes.jsx` + `ChristmasArt.jsx` (new), `GameScreen.jsx`, `App.jsx`, `HomeScreen.jsx`, `LobbyScreen.jsx`, `EndScreen.jsx`, `gameModeInfo.js`, `theme.js`, `index.css`.
+
+---
+
 ## Feature spec draft — Player-influenced playlist mode
 
 **Problem:** players assumed their picks shaped the playlist. They don't, currently — the host just points at an existing Spotify playlist that shuffles independently.
@@ -424,3 +435,25 @@ Against that correct baseline, shipped a genuine mobile pass (layout/styling onl
 - **GameScreen.jsx:** non-italic ≥14px helper text; tab bar wraps (no overflow) with ≥44px tabs; score/board/manual-mark grids use `minmax(min(100%,N),1fr)` (~2-col on phones, no overflow); host-control buttons ≥44px; fixed a stray "Artist mode — " dash when `room.genre` is empty.
 
 **Verified in-browser** (drove a solo game to a populated Pick screen + GameScreen): at desktop (1260px) and ~523px (this box's WM floor) — fluid grids, solid sticky bar, last artist clears the bar, top-right cluster no overlap, readable text, tabs fit/wrap. **NOT verifiable here at 360/390/412** (the Pop!_OS window manager enforces a ~526px min window width; desktop Chrome can't reproduce phone rendering anyway) → **Dre to confirm on-device** at true phone widths. README version bumped to **v14.0.0**.
+
+### 2026-12-25 — Session 7: Bingo Night mode (Dre)
+
+Dre decided the Christmas event should be a real game mode, not a separate app. Closed PR #3 (`/xmas`) unmerged; its song list, title matching, swap window, line detection and SVG art were carried into the new mode. Branch `feature/bingo-night`.
+
+**How it fits the existing game:** new `gameMode: 'bingo'`. No parallel system: the lobby, room codes, rejoin, leave, and all three music sources are the existing ones. Every source already ends in `game.playSong`, which now hands bingo rooms to `playSongBingo`: it matches the played **title** against the room's theme pool (`server/bingo-pools.js`; accents/punctuation/"the"/"(feat. …)"/" - Remastered" tolerant, plus aliases), so any artist's version counts. The existing **picking** phase is the 5-minute **swap window** (auto-starts when it runs out, when everyone taps "I'm happy with my card", or when the host taps "Start the music now"). No clock: the host ends the game. Late joiners get a card with their own 5 minutes.
+
+**Theme nights = data, not code.** A night is a song pool on the server (`bingo-pools.js`) + a look on the client (`client/src/bingo/themes.jsx`: card colors, free-square art, decoration above the card, celebration art). The theme is stored on the **room**, so every player sees it (unlike the per-device app skin). Two nights today: **Classic Party Hits** (default, bunting + star) and **Christmas** (garland, half-eaten-turkey free square, leg lamp on BINGO). The card is drawn in the theme's fixed colors so it always reads as a real bingo card, whatever app skin is on.
+
+**Shipped:**
+- Host setup: Bingo Night mode card + "Theme night" picker; hides playlist name, match target, time limit and the Spotify playlist picker for bingo. Lobby badge; End screen shows BINGO places + "daubed" counts and offers Bingo Night/theme on Play again.
+- Swap screen (`BingoSwapScreen`), card with ink daubs and a per-device dauber color, swap sheet, square info, "N songs from a line".
+- Game screen: My card / Caller board (last called, who's close, a lit board of the whole pool, songs played that aren't on the cards) / Host controls (existing mic + Spotify panels; manual list becomes a song list with tap-to-mark and a two-tap un-mark). BINGO overlay with themed art and the winner's mini card; daub sound only when the song is on your card.
+
+**Verified:**
+- `node -c` on all server files; client `vite build` green.
+- Scripted socket test (16/16 pass): room with Christmas pool, 25-square cards with FREE center and no duplicates, swap rules (no center, no duplicates), marking refused before the music starts, late joiner during swap and mid-game, all-ready → playing with no clock, matching "- Remastered 2019" / "(feat. …)" titles, BINGO 1st place, game continues after BINGO, off-list song reported, un-mark revokes BINGO, end game → first BINGO wins. Title matcher spot-checked on tricky Classic titles (Y.M.C.A., …Baby One More Time, Sweet Child O' Mine).
+- Desktop Chrome at ~520px (Claude driving, a scripted second player): created a Christmas room → swap screen (garland, turkey, countdown) → swapped a song → started the music → marked a full row from the host tab → BINGO overlay → daubed card with win glow → caller board → End screen ("First to BINGO!", places) → Play again as Classic (bunting, colored header, star). No console or server errors.
+
+**NOT verified:** no real phone yet (layout at true 360–412px widths, tap targets, sheets vs. the home bar); no real mic (AudD) or Spotify detection against real music; the 5-minute auto-start timer (logic is in place, only the manual/ready paths were exercised); iOS Safari.
+
+**Open / next:** Dre's phone test; Chad's review of the PR; possible follow-ups: more theme nights (one pool + one look each), let the host see the theme's song list to build a playlist, swap-window clock uses each phone's own time (small skew possible).

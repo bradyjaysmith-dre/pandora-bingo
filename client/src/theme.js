@@ -55,6 +55,7 @@ export const MODE_THEME = {
   newlywed: { accent: 'var(--pb-pink)',   shadow: 'var(--pb-shadow-pink)' },
   gongshow: { accent: 'var(--pb-orange)', shadow: 'var(--pb-shadow-orange)' },
   djbattle: { accent: 'var(--pb-blue)',   shadow: 'var(--pb-shadow-blue)' },
+  bingo:    { accent: 'var(--pb-green-lt)', shadow: '0 5px 0 var(--pb-green-dk)' },
 };
 
 // Available skins (drives the host-facing skin dropdown).

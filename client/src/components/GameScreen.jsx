@@ -4,6 +4,7 @@ import { playHit, playGong, playBackfire, playWildcard, playPenalty, playWin } f
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { useNotificationPermission, useAuddBackgroundReminder } from '../hooks/useAuddBackgroundReminder.js';
 import { GC } from '../theme.js';
+import { BingoCardPanel, BingoCallerBoard, BingoHostMarkList, BingoEvents, BingoHeader } from './BingoNight.jsx';
 
 function formatTime(seconds) {
   if (!seconds && seconds !== 0) return '--:--';
@@ -1018,6 +1019,11 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
     if (currentPlayedCount > prevPlayedCount) {
       const newSongs = (room.playedSongs || []).slice(prevPlayedCount);
       newSongs.forEach(song => {
+        if (room.gameMode === 'bingo') {
+          // Daub sound only when the song is on my card; other songs are silent.
+          if (song.bingoId && me.card && me.card.includes(song.bingoId)) playHit();
+          return;
+        }
         const myPicks = [...(me.picks || []), ...(me.backups || []), ...(me.wildcards || [])];
         const isMyMatch = myPicks.some(pick => {
           if (isArtistMode) {
@@ -1072,6 +1078,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
   const isGongShow = room.gameMode === 'gongshow';
   const isDJBattle = room.gameMode === 'djbattle';
   const isParty = room.gameMode === 'party';
+  const isBingo = room.gameMode === 'bingo';
 
   // Every artist any confirmed player predicted — used by the manual
   // click-to-mark-played UI below. Song mode is retired, so room.songPool
@@ -1160,6 +1167,10 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
         </div>
       )}
 
+      {isBingo && <BingoEvents room={room} playerId={playerId} addToast={addToast} />}
+      {isBingo ? (
+        <div style={{ paddingTop: 'calc(48px + env(safe-area-inset-top))' }}><BingoHeader room={room} small /></div>
+      ) : (
       <div style={s.topBar}>
         <div>
           <div style={s.timerLabel}>Time left</div>
@@ -1175,20 +1186,23 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
           </div>
         </div>
       </div>
+      )}
 
       <div>
         {isGongShow && <span style={s.badge(GC.redDim,GC.red,'rgba(var(--pb-orange-rgb),0.3)')}>🔔 Gong Show Bingo</span>}
         {isNewlywed && <span style={s.badge(GC.amberDim,GC.amber,'rgba(var(--pb-gold-rgb),0.3)')}>🎯 Newlywed Bingo</span>}
         {isDJBattle && <span style={s.badge('rgba(var(--pb-aqua-rgb),0.12)','var(--pb-aqua)','rgba(var(--pb-aqua-rgb),0.3)')}>🎧 DJ Battle</span>}
-        <span style={s.badge('rgba(var(--pb-blue-rgb),0.12)',GC.indigo,'rgba(var(--pb-blue-rgb),0.3)')}>{isArtistMode ? 'Artist mode' : 'Song mode'}{room.genre ? ` — ${room.genre}` : ''}</span>
+        {!isBingo && <span style={s.badge('rgba(var(--pb-blue-rgb),0.12)',GC.indigo,'rgba(var(--pb-blue-rgb),0.3)')}>{isArtistMode ? 'Artist mode' : 'Song mode'}{room.genre ? ` — ${room.genre}` : ''}</span>}
         {isSpotifyMode && <span style={s.badge('rgba(29,185,84,0.12)','#1DB954','rgba(29,185,84,0.3)')}>Spotify</span>}
         {isAuddMode && <span style={s.badge('rgba(var(--pb-blue-rgb),0.12)',GC.indigo,'rgba(var(--pb-blue-rgb),0.3)')}>🎙 Auto-detect</span>}
         {isGongShow && room.blindMode && <span style={s.badge('rgba(var(--pb-aqua-rgb),0.12)',GC.indigo,'rgba(var(--pb-blue-rgb),0.3)')}>🙈 Blind</span>}
       </div>
 
-      <div style={{ fontSize:14, color:'var(--pb-muted-lt)', marginBottom:12 }}>
-        Predictions only — picks don't control what plays.
-      </div>
+      {!isBingo && (
+        <div style={{ fontSize:14, color:'var(--pb-muted-lt)', marginBottom:12 }}>
+          Predictions only — picks don't control what plays.
+        </div>
+      )}
 
       {nowPlaying && (
         <div style={s.nowPlaying}>
@@ -1209,8 +1223,9 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
       <div style={s.tabs}>
         {isParty && <button style={s.tab(tab==='board')} onClick={() => setTab('board')}>Board</button>}
         <button style={s.tab(tab==='card')} onClick={() => setTab('card')}>My card</button>
-        <button style={s.tab(tab==='scores')} onClick={() => setTab('scores')}>Scores</button>
-        {isHost && <button style={s.tab(tab==='summary')} onClick={() => setTab('summary')}>Picks</button>}
+        {isBingo && <button style={s.tab(tab==='board')} onClick={() => setTab('board')}>Caller board</button>}
+        {!isBingo && <button style={s.tab(tab==='scores')} onClick={() => setTab('scores')}>Scores</button>}
+        {isHost && !isBingo && <button style={s.tab(tab==='summary')} onClick={() => setTab('summary')}>Picks</button>}
         {isHost && <button style={s.tab(tab==='host')} onClick={() => setTab('host')}>{isSpotifyMode ? 'Host (Spotify)' : isAuddMode ? 'Host (Mic)' : isDJBattle ? 'Host (DJ)' : 'Host controls'}</button>}
       </div>
 
@@ -1262,7 +1277,10 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
         );
       })()}
 
+      {tab === 'board' && isBingo && <BingoCallerBoard room={room} playerId={playerId} />}
+
       {tab === 'card' && me && (
+        isBingo ? <BingoCardPanel room={room} me={me} /> :
         isGongShow ? <GongShowCard me={me} room={room} isArtistMode={isArtistMode} /> :
         isNewlywed ? <NewlywedCard me={me} room={room} playerId={playerId} isArtistMode={isArtistMode} /> :
         isDJBattle ? <DJBattleCard me={me} room={room} playerId={playerId} isHost={isHost} /> :
@@ -1386,10 +1404,10 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
               )}
               <details style={{marginTop:12}}>
                 <summary style={{fontSize:12,color:'var(--pb-muted)',cursor:'pointer',userSelect:'none',marginBottom:8}}>
-                  ⚠️ Artist not detected? Tap to mark manually
+                  ⚠️ {isBingo ? 'Song' : 'Artist'} not detected? Tap to mark manually
                 </summary>
                 <div style={{fontSize:12,color:'var(--pb-edge-soft)',marginBottom:8}}>Use this if Spotify auto-detection misses a song (common on iOS).</div>
-                <ManualMarkGrid predictedArtists={predictedArtists} playedSongs={room.playedSongs} compact />
+                {isBingo ? <BingoHostMarkList room={room} /> : <ManualMarkGrid predictedArtists={predictedArtists} playedSongs={room.playedSongs} compact />}
               </details>
             </>
           ) : isAuddMode ? (
@@ -1612,17 +1630,17 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
               {/* ── Manual fallback ── */}
               <details style={{marginTop:4}}>
                 <summary style={{fontSize:12,color:'var(--pb-muted)',cursor:'pointer',userSelect:'none',marginBottom:8}}>
-                  Artist not detected? Mark manually
+                  {isBingo ? 'Song' : 'Artist'} not detected? Mark manually
                 </summary>
-                <div style={{fontSize:12,color:'var(--pb-edge-soft)',marginBottom:8}}>Tap an artist to mark it played without mic detection.</div>
-                <ManualMarkGrid predictedArtists={predictedArtists} playedSongs={room.playedSongs} compact />
+                <div style={{fontSize:12,color:'var(--pb-edge-soft)',marginBottom:8}}>{isBingo ? 'Tap a song to mark it called without mic detection.' : 'Tap an artist to mark it played without mic detection.'}</div>
+                {isBingo ? <BingoHostMarkList room={room} /> : <ManualMarkGrid predictedArtists={predictedArtists} playedSongs={room.playedSongs} compact />}
               </details>
             </>
           ) : (
             <>
-              <div style={{fontSize:13,color:'var(--pb-muted)',marginBottom:8}}>Click an artist to mark it as played</div>
-              <ManualMarkGrid predictedArtists={predictedArtists} playedSongs={room.playedSongs} />
-              {room.playedSongs.length > 0 && (
+              <div style={{fontSize:13,color:'var(--pb-muted)',marginBottom:8}}>{isBingo ? 'Tap a song when it plays. Every card with that song daubs itself.' : 'Click an artist to mark it as played'}</div>
+              {isBingo ? <BingoHostMarkList room={room} /> : <ManualMarkGrid predictedArtists={predictedArtists} playedSongs={room.playedSongs} />}
+              {!isBingo && room.playedSongs.length > 0 && (
                 <div>
                   <div style={{fontSize:12,color:'var(--pb-muted)',marginTop:12,marginBottom:6}}>Played:</div>
                   <div style={s.playedList}>{room.playedSongs.map((song,i) => <span key={i} style={s.playedChip}>{song.artist}</span>)}</div>
@@ -1631,7 +1649,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
             </>
           )}
           <div style={s.hostControls}>
-            <button style={s.btnAdd} onClick={() => socket.emit('host:add_time')}>+5 min</button>
+            {!isBingo && <button style={s.btnAdd} onClick={() => socket.emit('host:add_time')}>+5 min</button>}
             {isGongShow && (
               <button style={s.btnBlind(room.blindMode)} onClick={() => socket.emit('host:toggle_blind')}>
                 {room.blindMode ? '🙈 Blind: ON' : '👁 Blind: OFF'}
