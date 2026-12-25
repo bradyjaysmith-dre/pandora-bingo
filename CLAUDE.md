@@ -31,6 +31,10 @@ Full architecture, stack, and known issues (imported automatically):
   and what still needs testing on a real phone.
 - The **other** person reviews and approves before merging. Claude never merges
   a PR unless the person it's working with explicitly asks for that specific PR.
+- **Until Chad is onboarded** (as of 2026-12-25 he isn't, and won't be for a
+  few weeks), Dre reviews and approves his own PRs. Still open a PR for every
+  change and still merge only when Dre explicitly asks for that specific PR.
+  Remove this line once Chad is reviewing.
 - **Never** force-push, `git reset --hard`, rebase shared branches, or delete
   someone else's branch. If git seems to need one of these, stop, explain the
   situation in plain words, and let the humans decide.
