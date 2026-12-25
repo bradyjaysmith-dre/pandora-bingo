@@ -1,6 +1,7 @@
 import React from 'react';
 import socket from '../socket.js';
 import { GAME_MODES } from '../gameModeInfo.js';
+import { getBingoTheme } from '../bingo/themes.jsx';
 import { C } from '../theme.js';
 
 export default function LobbyScreen({ room, playerId, isHost }) {
@@ -121,12 +122,15 @@ export default function LobbyScreen({ room, playerId, isHost }) {
         </div>
 
         <div style={s.meta}>
-          <span style={s.metaBadge}>{room.genre}</span>
-          {room.gameMode === 'party'
+          {room.genre && <span style={s.metaBadge}>{room.genre}</span>}
+          {room.gameMode === 'bingo'
+            ? <span style={s.metaBadge}>Any line wins · no time limit</span>
+            : room.gameMode === 'party'
             ? <span style={s.metaBadge}>Top score wins</span>
             : <span style={s.metaBadge}>{room.matchTarget} {room.gameMode === 'gongshow' ? 'pts' : 'matches'} to win</span>}
-          <span style={s.metaBadge}>{room.timeLimit} min</span>
-          {room.pickMode === 'artists' && <span style={s.metaBadge}>Artist mode</span>}
+          {room.gameMode !== 'bingo' && <span style={s.metaBadge}>{room.timeLimit} min</span>}
+          {room.pickMode === 'artists' && room.gameMode !== 'bingo' && <span style={s.metaBadge}>Artist mode</span>}
+          {room.gameMode === 'bingo' && <span style={{ ...s.metaBadge, color: 'var(--pb-green-lt)', borderColor: 'rgba(var(--pb-green-rgb),0.4)', background: 'rgba(var(--pb-green-rgb),0.12)' }}>🅱️ Bingo Night · {getBingoTheme(room.bingoTheme).label}</span>}
           {room.gameMode === 'newlywed' && <span style={{ ...s.metaBadge, color: C.amber, borderColor: 'rgba(var(--pb-gold-rgb),0.3)', background: C.amberDim }}>🎯 Newlywed</span>}
           {room.gameMode === 'gongshow' && <span style={{ ...s.metaBadge, color: 'var(--pb-orange)', borderColor: 'rgba(var(--pb-orange-rgb),0.3)', background: 'rgba(var(--pb-orange-rgb),0.1)' }}>🔔 Gong Show</span>}
           {room.gameMode === 'djbattle' && <span style={{ ...s.metaBadge, color: 'var(--pb-aqua)', borderColor: 'rgba(var(--pb-aqua-rgb),0.3)', background: 'rgba(var(--pb-aqua-rgb),0.1)' }}>🎧 DJ Battle</span>}

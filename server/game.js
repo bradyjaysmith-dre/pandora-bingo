@@ -1,5 +1,7 @@
+const crypto = require('crypto');
 const { v4: uuidv4 } = require('uuid');
 const { ARTIST_ALIASES } = require('./dynamic-songs');
+const bingoPools = require('./bingo-pools');
 // getSongPool / getArtistPool retained for reference but no longer used at room creation.
 // Pool is now generated from playlist name via dynamic-songs.js (artist-only).
 // const { getSongPool, getArtistPool } = require('./songs');
@@ -16,10 +18,12 @@ function makePlayer(id, name) {
     // Gong Show
     gongs: [], revealedPicks: [], revealedGongs: [],
     // DJ Battle (host only uses hostScore; players use score)
+    // Bingo Night: 25 song ids (center = FREE) + this player's swap deadline
+    card: null, swapUntil: null,
   };
 }
 
-function createRoom({ hostId, hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount }) {
+function createRoom({ hostId, hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme }) {
   const code = Math.random().toString(36).slice(2, 8).toUpperCase();
   const room = {
     code, hostId, matchTarget, timeLimit,
@@ -48,6 +52,7 @@ function createRoom({ hostId, hostName, matchTarget, timeLimit, musicSource, gam
     startedAt: null, endsAt: null, winner: null,
     coinFlip: false, tiedPlayers: null,
   };
+  setBingoTheme(room, bingoTheme);
   rooms.set(code, room);
   return room;
 }
@@ -57,7 +62,8 @@ function getRoom(code) { return rooms.get(code) || null; }
 function joinRoom(code, { playerId, playerName }) {
   const room = getRoom(code);
   if (!room) return { error: 'Room not found' };
-  if (room.players.length >= 10) return { error: 'Room is full' };
+  const maxPlayers = room.gameMode === 'bingo' ? BINGO_MAX_PLAYERS : 10;
+  if (room.players.length >= maxPlayers) return { error: 'Room is full' };
 
   const existing = room.players.find(p => p.id === playerId);
   if (existing) {
@@ -66,7 +72,12 @@ function joinRoom(code, { playerId, playerName }) {
   }
 
   const player = makePlayer(playerId, playerName);
-  if (room.phase === 'playing') player.lateJoin = true;
+  if (room.gameMode === 'bingo') {
+    // Joined after cards were dealt: deal one now, with their own swap time.
+    // Mid-game joiners go straight to their card (no pick screen).
+    if (room.phase === 'picking' || room.phase === 'playing') dealBingoCard(room, player);
+    if (room.phase === 'playing') player.confirmed = true;
+  } else if (room.phase === 'playing') player.lateJoin = true;
   room.players.push(player);
   return { room, rejoined: false };
 }
@@ -101,7 +112,7 @@ function removePlayer(code, playerId) {
   return { room };
 }
 
-function resetRoom(code, { matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount }) {
+function resetRoom(code, { matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme }) {
   const room = getRoom(code);
   if (!room) return { error: 'Room not found' };
   room.matchTarget = matchTarget;
@@ -129,10 +140,13 @@ function resetRoom(code, { matchTarget, timeLimit, musicSource, gameMode, blindM
   room.winner = null;
   room.coinFlip = false;
   room.tiedPlayers = null;
+  // Keep the same theme night on replay unless the reset picked a new one.
+  setBingoTheme(room, bingoTheme !== undefined ? bingoTheme : room.bingoTheme);
   room.players.forEach(p => {
     p.picks = []; p.confirmed = false; p.score = 0;
     p.backups = []; p.guesses = []; p.backupDebt = 0; p.guessHits = 0; p.wildcards = [];
     p.gongs = []; p.revealedPicks = []; p.revealedGongs = []; p.lateJoin = false;
+    p.card = null; p.swapUntil = null;
   });
   return { room };
 }
@@ -184,6 +198,12 @@ function startGame(code) {
   const room = getRoom(code);
   if (!room) return { error: 'Room not found' };
   room.phase = 'picking';
+  if (room.gameMode === 'bingo') {
+    // Bingo Night's "picking" phase is the swap window: deal every card now.
+    const swapUntil = Date.now() + BINGO_SWAP_MS;
+    room.bingoSwapEndsAt = swapUntil;
+    room.players.forEach(p => dealBingoCard(room, p, swapUntil));
+  }
   return { room };
 }
 
@@ -192,7 +212,20 @@ function startCountdown(code) {
   if (!room) return { error: 'Room not found' };
   room.phase = 'playing';
   room.startedAt = Date.now();
-  room.endsAt = Date.now() + room.timeLimit * 60 * 1000;
+  if (room.gameMode === 'bingo') {
+    // No clock: the host calls songs until they end the game. Starting the
+    // music closes everyone's swap time (late joiners still get their own).
+    const now = Date.now();
+    room.endsAt = null;
+    room.bingoSwapEndsAt = now;
+    room.players.forEach(p => {
+      if (!p.card) dealBingoCard(room, p, now);
+      if (p.swapUntil && p.swapUntil > now) p.swapUntil = now;
+      p.confirmed = true;
+    });
+  } else {
+    room.endsAt = Date.now() + room.timeLimit * 60 * 1000;
+  }
   return { room };
 }
 
@@ -291,6 +324,7 @@ function calcNewlywedBackupDebtCleared(player, room) {
 function playSong(code, songTitle, songArtist, songData) {
   const room = getRoom(code);
   if (!room) return { error: 'Room not found' };
+  if (room.gameMode === 'bingo' && room.phase !== 'playing') return { error: 'The music hasn’t started yet' };
 
   // Deduplicate: if we have an ID, check by ID; otherwise by title
   const trackId = songData && songData.id;
@@ -315,6 +349,7 @@ function playSong(code, songTitle, songArtist, songData) {
   if (room.gameMode === 'gongshow') return playSongGongShow(room, song);
   if (room.gameMode === 'djbattle') return playSongDJBattle(room, song);
   if (room.gameMode === 'party') return playSongParty(room, song);
+  if (room.gameMode === 'bingo') return playSongBingo(room, song);
 
   recalcScores(room);
   const winner = room.players.find(p => p.confirmed && p.score >= room.matchTarget);
@@ -483,6 +518,7 @@ function playSongDJBattle(room, song) {
 function addTime(code, minutes) {
   const room = getRoom(code);
   if (!room) return { error: 'Room not found' };
+  if (!room.endsAt) return { room }; // Bingo Night has no clock
   room.endsAt += minutes * 60 * 1000;
   return { room };
 }
@@ -491,6 +527,9 @@ function endGame(code) {
   const room = getRoom(code);
   if (!room) return { error: 'Room not found' };
   room.phase = 'ended';
+  if (!room.winner && room.gameMode === 'bingo' && room.bingoWinners.length) {
+    room.winner = room.players.find(p => p.id === room.bingoWinners[0].playerId) || null;
+  }
   if (!room.winner) {
     if (room.gameMode === 'djbattle') {
       return endGameDJBattle(room);
@@ -551,6 +590,132 @@ function endGameDJBattle(room) {
   return { room };
 }
 
+// ─── Bingo Night ──────────────────────────────────────────────────────────────
+// A classic 5x5 card of song titles (center = FREE). Cards are dealt when the
+// host starts; the "picking" phase is a swap window (trade songs you don't
+// like). Squares daub themselves when a song is detected or marked: a played
+// song's TITLE is matched against the room's theme pool, so any artist's
+// version counts. Any full row/column/diagonal is BINGO; the game keeps going
+// for 2nd/3rd place until the host ends it.
+const BINGO_SWAP_MS = 5 * 60 * 1000;
+const BINGO_MAX_PLAYERS = 30;
+const BINGO_CENTER = 12;
+const BINGO_LINES = (() => {
+  const l = [];
+  for (let r = 0; r < 5; r++) l.push([0, 1, 2, 3, 4].map(c => r * 5 + c));
+  for (let c = 0; c < 5; c++) l.push([0, 1, 2, 3, 4].map(r => r * 5 + c));
+  l.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);
+  return l;
+})();
+
+function setBingoTheme(room, themeId) {
+  room.bingoTheme = bingoPools.resolveTheme(themeId);
+  room.bingoSongs = room.gameMode === 'bingo' ? bingoPools.getSongs(room.bingoTheme) : [];
+  room.bingoWinners = [];   // [{ playerId, name, line, place, at }]
+  room.bingoSwapEndsAt = null;
+}
+
+function shuffled(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Deal a fresh card from the room's theme pool, with a swap deadline.
+function dealBingoCard(room, player, swapUntil) {
+  const ids = shuffled(room.bingoSongs.map(s => s.id)).slice(0, 24);
+  ids.splice(BINGO_CENTER, 0, bingoPools.FREE);
+  player.card = ids;
+  player.swapUntil = swapUntil || (Date.now() + BINGO_SWAP_MS);
+}
+
+function bingoCalledIds(room) {
+  return new Set(room.playedSongs.map(s => s.bingoId).filter(Boolean));
+}
+
+function bingoLine(card, called) {
+  if (!card) return null;
+  return BINGO_LINES.find(line => line.every(i => i === BINGO_CENTER || called.has(card[i]))) || null;
+}
+
+// Re-score every card (score = daubed squares, excluding FREE) and add anyone
+// who now has a line to the winners. Returns the newly added winners.
+function recalcBingo(room) {
+  const called = bingoCalledIds(room);
+  const fresh = [];
+  room.players.forEach(p => {
+    if (!p.card) { p.score = 0; return; }
+    p.score = p.card.filter((id, i) => i !== BINGO_CENTER && called.has(id)).length;
+    if (room.bingoWinners.some(w => w.playerId === p.id)) return;
+    const line = bingoLine(p.card, called);
+    if (line) {
+      const w = { playerId: p.id, name: p.name, line, place: room.bingoWinners.length + 1, at: Date.now() };
+      room.bingoWinners.push(w);
+      fresh.push(w);
+    }
+  });
+  // Same-song winners share a place (a tie).
+  if (fresh.length > 1) fresh.forEach(w => { w.place = fresh[0].place; });
+  return fresh;
+}
+
+function playSongBingo(room, song) {
+  const match = bingoPools.matchSong(room.bingoTheme, song.title);
+  const alreadyCalled = match && bingoCalledIds(room).has(match.id);
+  song.bingoId = match ? match.id : null;
+  const winners = (match && !alreadyCalled) ? recalcBingo(room) : [];
+  return {
+    room, winner: null,
+    bingoEvents: { matched: !!match, songId: match ? match.id : null, title: match ? match.title : song.title, winners },
+  };
+}
+
+function swapBingoSquare(code, playerId, index, songId) {
+  const room = getRoom(code);
+  if (!room || room.gameMode !== 'bingo') return { error: 'Room not found' };
+  const p = room.players.find(pl => pl.id === playerId);
+  if (!p || !p.card) return { error: 'No card yet' };
+  if (!p.swapUntil || Date.now() > p.swapUntil) return { error: 'Your swap time is over' };
+  const i = Number(index);
+  if (!Number.isInteger(i) || i < 0 || i > 24 || i === BINGO_CENTER) return { error: "That square can't be swapped" };
+  if (!room.bingoSongs.some(s => s.id === songId)) return { error: 'Unknown song' };
+  if (p.card.includes(songId)) return { error: 'That song is already on your card' };
+  if (bingoCalledIds(room).has(songId)) return { error: 'That song already played' };
+  p.card[i] = songId;
+  if (room.phase === 'playing') recalcBingo(room);
+  return { room };
+}
+
+// "I'm happy with my card": closes this player's swap time and, during the
+// swap window, counts as ready (the game starts when everyone is).
+function bingoReady(code, playerId) {
+  const room = getRoom(code);
+  if (!room || room.gameMode !== 'bingo') return { error: 'Room not found' };
+  const p = room.players.find(pl => pl.id === playerId);
+  if (!p) return { error: 'Player not found' };
+  if (p.swapUntil && p.swapUntil > Date.now()) p.swapUntil = Date.now();
+  p.confirmed = true;
+  return { room };
+}
+
+// Host un-marks a song (a wrong detection): drop it and any BINGO it caused.
+function unmarkBingoSong(code, songId) {
+  const room = getRoom(code);
+  if (!room || room.gameMode !== 'bingo') return { error: 'Room not found' };
+  room.playedSongs = room.playedSongs.filter(s => s.bingoId !== songId);
+  const called = bingoCalledIds(room);
+  room.bingoWinners = room.bingoWinners.filter(w => {
+    const p = room.players.find(pl => pl.id === w.playerId);
+    return p && p.card && w.line.every(i => i === BINGO_CENTER || called.has(p.card[i]));
+  });
+  room.bingoWinners.forEach((w, i) => { w.place = i + 1; });
+  recalcBingo(room);
+  return { room };
+}
+
 function deleteRoom(code) { rooms.delete(code); }
 
 module.exports = {
@@ -558,4 +723,7 @@ module.exports = {
   submitPicks, submitNewlywedPicks, submitGongShowPicks,
   toggleBlindMode, startGame, startCountdown,
   playSong, addTime, endGame, deleteRoom,
+  swapBingoSquare, bingoReady, unmarkBingoSong,
+  listBingoThemes: bingoPools.listThemes,
+  _bingo: { BINGO_LINES, BINGO_CENTER, bingoLine },
 };

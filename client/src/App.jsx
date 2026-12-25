@@ -9,6 +9,7 @@ import SpotifyCallback from './components/SpotifyCallback.jsx';
 import RoomCodeBadge from './components/RoomCodeBadge.jsx';
 import LeaderboardScreen from './components/LeaderboardScreen.jsx';
 import FeedbackModal from './components/FeedbackModal.jsx';
+import { BingoSwapScreen } from './components/BingoNight.jsx';
 import { GC } from './theme.js';
 
 const SESSION_KEY = 'pandora_session';
@@ -245,6 +246,8 @@ export default function App() {
     return <SpotifyCallback onConnected={handleSpotifyConnected} />;
   }
 
+  const isBingo = !!room && room.gameMode === 'bingo';
+
   // ── In-game leave modal ────────────────────────────────────────────────────
   const LeaveModal = () => {
     return (
@@ -323,8 +326,10 @@ export default function App() {
       {screen === 'home' && <HomeScreen spotifyConnected={!!spotifyTokens} spotifyAccessToken={spotifyTokens?.accessToken} onLeaderboard={() => navigateTo('leaderboard')} />}
       {screen === 'leaderboard' && <LeaderboardScreen onBack={() => navigateTo('home')} />}
       {screen === 'lobby' && <LobbyScreen room={room} playerId={playerId} isHost={isHost} />}
-      {screen === 'pick' && <PickScreen room={room} playerId={playerId} isHost={isHost} graceSecondsLeft={graceSecondsLeft} onLeave={() => setLeaveModal(true)} onFeedback={() => setFeedbackModal(true)} />}
-      {screen === 'waiting' && (
+      {/* Bingo Night's pick phase is its card swap window, so it gets its own screen. */}
+      {(screen === 'pick' || screen === 'waiting') && isBingo && <BingoSwapScreen room={room} playerId={playerId} isHost={isHost} />}
+      {screen === 'pick' && !isBingo && <PickScreen room={room} playerId={playerId} isHost={isHost} graceSecondsLeft={graceSecondsLeft} onLeave={() => setLeaveModal(true)} onFeedback={() => setFeedbackModal(true)} />}
+      {screen === 'waiting' && !isBingo && (
         <div style={{ display:'flex', alignItems:'center', justifyContent:'center', minHeight:'100vh' }}>
           <div style={{ textAlign:'center' }}>
             <div style={{ fontFamily:"'Shrikhand', cursive", fontSize:22, fontWeight:800, color:'var(--pb-gold)', textShadow:'0 0 12px rgba(var(--pb-gold-rgb),0.6)', marginBottom:10 }}>Picks confirmed!</div>
@@ -350,7 +355,7 @@ export default function App() {
           The outer box is click-through (pointerEvents:none) so it never blocks
           taps on content behind it; only the controls themselves are tappable. */}
       {/* Pick screen renders its controls in-flow (PickHeader), so skip the overlay there. */}
-      {!leaveModal && !feedbackModal && screen !== 'pick' && (
+      {!leaveModal && !feedbackModal && (screen !== 'pick' || isBingo) && (
         <div style={{
           position: 'fixed', top: 'calc(10px + env(safe-area-inset-top))', right: 12, zIndex: 1000,
           display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8, pointerEvents: 'none',

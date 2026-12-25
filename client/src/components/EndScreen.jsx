@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { BINGO_THEME_LIST } from '../bingo/themes.jsx';
 
 // const GENRES = ['Pop', 'Hip-Hop', 'Rock', 'R&B', 'Country', 'Electronic']; // Genre picker retired
 
@@ -15,6 +16,7 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
   const [djHostTarget, setDjHostTarget] = useState(room ? room.djHostTarget || 10 : 10);
   const [djPenaltyEnabled, setDjPenaltyEnabled] = useState(room ? room.djPenaltyEnabled || false : false);
   const [djPenaltyAmount, setDjPenaltyAmount] = useState(room ? room.djPenaltyAmount != null ? room.djPenaltyAmount : 1.0 : 1.0);
+  const [bingoTheme, setBingoTheme] = useState(room ? room.bingoTheme || 'classic' : 'classic');
   const [showSettings, setShowSettings] = useState(false);
   const [spotifyAvailable, setSpotifyAvailable] = useState(false);
 
@@ -34,6 +36,12 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
   const hostWon = room.winner && room.winner.isHostWin;
   const winnerName = hostWon ? `🎧 ${room.winner.name} (DJ)` : (room.winner ? room.winner.name : 'Nobody');
   const winnerScore = hostWon ? room.hostScore : (room.winner ? room.winner.score : 0);
+  const isBingo = room.gameMode === 'bingo';
+  const bingoWinners = room.bingoWinners || [];
+  const placeOf = (id) => { const w = bingoWinners.find(b => b.playerId === id); return w ? w.place : null; };
+  const ordinal = (n) => n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`;
+  // Bingo Night: BINGO winners in place order first, then by squares daubed.
+  if (isBingo) sorted.sort((a, b) => ((placeOf(a.id) || 99) - (placeOf(b.id) || 99)) || b.score - a.score);
 
   const s = {
     wrap: { maxWidth:500, margin:'0 auto', padding:16, paddingTop:40 },
@@ -56,7 +64,7 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
     genreBtn: (sel) => ({ padding:'8px 10px', borderRadius:8, border: sel?'2px solid var(--pb-blue)':'1px solid var(--pb-panel-edge)', cursor:'pointer', background: sel?'var(--pb-blue-dk)':'var(--pb-bg)', color: sel?'var(--pb-blue-lt)':'var(--pb-muted-lt)', fontWeight:600, fontSize:13, textAlign:'center' }),
     row: { display:'flex', gap:10, marginBottom:8 },
     numInput: { flex:1, padding:'8px 10px', borderRadius:8, background:'var(--pb-bg)', color:'var(--pb-cream)', border:'1px solid var(--pb-panel-edge)', fontSize:14 },
-    gameModeCard: (active, accent) => ({ padding:'10px 12px', borderRadius:8, border: active?`2px solid ${accent}`:'1px solid var(--pb-panel-edge)', cursor:'pointer', background: active?(accent==='var(--pb-gold)'?'var(--pb-gold-dk)':accent==='var(--pb-orange)'?'var(--pb-orange-dk)':accent==='var(--pb-pink)'?'var(--pb-pink-dk)':accent==='var(--pb-blue)'?'var(--pb-blue-dk)':'var(--pb-aqua-dk)'):'var(--pb-bg)', marginBottom:6 }),
+    gameModeCard: (active, accent) => ({ padding:'10px 12px', borderRadius:8, border: active?`2px solid ${accent}`:'1px solid var(--pb-panel-edge)', cursor:'pointer', background: active?(accent==='var(--pb-gold)'?'var(--pb-gold-dk)':accent==='var(--pb-orange)'?'var(--pb-orange-dk)':accent==='var(--pb-pink)'?'var(--pb-pink-dk)':accent==='var(--pb-blue)'?'var(--pb-blue-dk)':accent==='var(--pb-green)'?'var(--pb-green-dk)':'var(--pb-aqua-dk)'):'var(--pb-bg)', marginBottom:6 }),
     gameModeTitle: (active, accent) => ({ fontSize:13, fontWeight:700, color: active?accent:'var(--pb-cream)', marginBottom:1 }),
     gameModeSub: { fontSize:11, color:'var(--pb-muted)' },
     checkRow: { display:'flex', alignItems:'center', justifyContent:'space-between', padding:'10px 12px', borderRadius:8, background:'var(--pb-bg)', border:'1px solid var(--pb-panel-edge)', marginBottom:6, cursor:'pointer' },
@@ -67,7 +75,7 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
   };
 
   const handlePlayAgain = () => {
-    onPlayAgain({ matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount });
+    onPlayAgain({ matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme });
   };
 
   return (
@@ -75,7 +83,14 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
       <div style={s.banner}>
         {room.coinFlip && <div style={s.winSub}>Tied: {room.tiedPlayers ? room.tiedPlayers.join(' vs ') : ''} — coin flip!</div>}
         <div style={s.winName}>{winnerName} wins!</div>
-        <div style={s.winSub}>{room.coinFlip ? 'Won the coin flip' : (room.winner ? `${winnerScore} pts` : '')}</div>
+        <div style={s.winSub}>{room.coinFlip ? 'Won the coin flip'
+          : isBingo ? (bingoWinners.length ? 'First to BINGO!' : room.winner ? `No BINGO this time · most squares daubed (${winnerScore})` : '')
+          : (room.winner ? `${winnerScore} pts` : '')}</div>
+        {isBingo && bingoWinners.length > 1 && (
+          <div style={{ ...s.winSub, marginTop: 6 }}>
+            {bingoWinners.slice(1, 4).map(w => `${ordinal(w.place)}: ${w.name}`).join(' · ')}
+          </div>
+        )}
         {isWinner && !hostWon && <div style={{ fontSize:32, marginTop:8 }}>🎉 You won!</div>}
         {hostWon && isHost && <div style={{ fontSize:32, marginTop:8 }}>🎧 You stumped them!</div>}
       </div>
@@ -90,8 +105,8 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
         )}
         {sorted.map((p, i) => (
           <div key={p.id} style={s.scoreRow}>
-            <span style={s.scoreName}>{i+1}. {p.name}{p.id === playerId ? ' (you)' : ''}</span>
-            <span style={s.scoreVal}>{p.score} pts</span>
+            <span style={s.scoreName}>{i+1}. {p.name}{p.id === playerId ? ' (you)' : ''}{isBingo && placeOf(p.id) ? ` · 🏆 BINGO ${ordinal(placeOf(p.id))}` : ''}</span>
+            <span style={s.scoreVal}>{p.score} {isBingo ? 'daubed' : 'pts'}</span>
           </div>
         ))}
       </div>
@@ -107,6 +122,19 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
           {showSettings && (
             <div>
               <label style={s.label}>Game mode</label>
+              <div style={s.gameModeCard(gameMode==='bingo','var(--pb-green)')} onClick={() => setGameMode('bingo')}>
+                <div style={s.gameModeTitle(gameMode==='bingo','var(--pb-green-lt)')}>Bingo Night</div>
+                <div style={s.gameModeSub}>5×5 song card, squares daub themselves, any line wins.</div>
+              </div>
+              {gameMode === 'bingo' && (
+                <>
+                  <label style={s.label}>Theme night</label>
+                  <select value={bingoTheme} onChange={e => setBingoTheme(e.target.value)}
+                    style={{ ...s.numInput, width:'100%', boxSizing:'border-box', marginBottom:8, cursor:'pointer' }}>
+                    {BINGO_THEME_LIST.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+                  </select>
+                </>
+              )}
               <div style={s.gameModeCard(gameMode==='standard','var(--pb-blue)')} onClick={() => setGameMode('standard')}>
                 <div style={s.gameModeTitle(gameMode==='standard','var(--pb-blue-lt)')}>Standard</div>
                 <div style={s.gameModeSub}>Pick 5 artists, first to match wins.</div>
@@ -207,7 +235,7 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
               {/* Pick mode toggle retired — always artist mode */}
               {/* Genre picker retired — pool driven by playlist name */}
 
-              <div style={s.row}>
+              {gameMode !== 'bingo' && <div style={s.row}>
                 <div style={{ flex:1 }}>
                   <label style={s.label}>Points to win</label>
                   <input type="number" style={s.numInput} min={1} max={10} value={matchTarget} onChange={e => setMatchTarget(parseInt(e.target.value)||1)} />
@@ -216,7 +244,7 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
                   <label style={s.label}>Time limit (min)</label>
                   <input type="number" style={s.numInput} min={5} max={60} step={5} value={timeLimit} onChange={e => setTimeLimit(parseInt(e.target.value)||60)} />
                 </div>
-              </div>
+              </div>}
             </div>
           )}
 

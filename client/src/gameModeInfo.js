@@ -25,6 +25,12 @@ export const GAME_MODES = {
     isNew: true,
     description: "Pick 10 songs + 5 secret gong songs. Gong another player's pick to cancel their point — but duplicate gongers cancel each other and lose a point.",
   },
+  bingo: {
+    label: 'Bingo Night',
+    accent: 'var(--pb-green-lt)',
+    isNew: true,
+    description: 'Classic bingo with a 5×5 card of songs. Trade songs you don’t like, then squares daub themselves as the songs play. Any line wins — and theme nights change the whole look.',
+  },
   djbattle: {
     label: 'DJ Battle',
     accent: 'var(--pb-blue)',

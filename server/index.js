@@ -71,6 +71,12 @@ const io = new Server(server, {
 const spotifyTokens = new Map();
 const nowPlayingIntervals = new Map();
 const auddIntervals = new Map();
+const bingoSwapTimers = new Map(); // roomCode → timeout that ends the Bingo Night swap window
+
+function clearBingoSwapTimer(roomCode) {
+  const t = bingoSwapTimers.get(roomCode);
+  if (t) { clearTimeout(t); bingoSwapTimers.delete(roomCode); }
+}
 
 // ── Helper: derive the public base URL for Spotify redirects ─────────────────
 function getPublicBaseUrl(req) {
@@ -325,9 +331,9 @@ io.on('connection', (socket) => {
   });
 
   // ── Create room ──────────────────────────────────────────────────────────
-  wrapHandler(io, socket, 'host:create', ({ hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount }) => {
+  wrapHandler(io, socket, 'host:create', ({ hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme }) => {
     const hostId = uuidv4();
-    const room = game.createRoom({ hostId, hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount });
+    const room = game.createRoom({ hostId, hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme });
     socket.join(room.code);
     socket.data.roomCode = room.code;
     socket.data.playerId = hostId;
@@ -341,7 +347,7 @@ io.on('connection', (socket) => {
       console.log('Migrated Spotify token to room', room.code);
     }
     socket.emit('room:created', { room, playerId: hostId });
-    console.log('Room created:', room.code, 'by', hostName, 'mode:', gameMode, 'source:', musicSource, 'playlist:', playlistName);
+    console.log('Room created:', room.code, 'by', hostName, 'mode:', gameMode, 'source:', musicSource, 'playlist:', playlistName, gameMode === 'bingo' ? `theme: ${room.bingoTheme}` : '');
     if (musicSource === 'audd') startAuddPolling(room.code);
     // Register host in leaderboard
     lb.getOrCreate(hostName);
@@ -351,10 +357,11 @@ io.on('connection', (socket) => {
   });
 
   // ── Reset room for new game ──────────────────────────────────────────────
-  wrapHandler(io, socket, 'host:reset', ({ matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount }) => {
+  wrapHandler(io, socket, 'host:reset', ({ matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme }) => {
     const { roomCode } = socket.data;
     stopSpotifyPolling(roomCode);
-    const result = game.resetRoom(roomCode, { matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount });
+    clearBingoSwapTimer(roomCode);
+    const result = game.resetRoom(roomCode, { matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme });
     if (result.error) { socket.emit('error', { message: result.error }); return; }
     io.to(roomCode).emit('room:reset', { room: result.room });
     console.log('Room reset:', roomCode, 'playlist:', playlistName);
@@ -392,6 +399,12 @@ io.on('connection', (socket) => {
     if (room.phase === 'playing' && player && player.lateJoin) {
       socket.emit('game:picking', { room });
     }
+    // Bingo Night: a late joiner was dealt a card on join. During the swap
+    // window they go to the swap screen; mid-game, straight to their card.
+    if (room.gameMode === 'bingo') {
+      if (room.phase === 'picking') socket.emit('game:picking', { room });
+      if (room.phase === 'playing') socket.emit('game:playing', { room });
+    }
     // Register in leaderboard (no-op if already exists)
     lb.getOrCreate(playerName);
     console.log(playerName, result.rejoined ? 'rejoined' : 'joined', roomCode);
@@ -408,6 +421,7 @@ io.on('connection', (socket) => {
       if (host) host.confirmed = true;
     }
     io.to(roomCode).emit('game:picking', { room: result.room });
+    armBingoSwapTimer(roomCode);
   });
 
   // ── Solo start ───────────────────────────────────────────────────────────
@@ -419,6 +433,7 @@ io.on('connection', (socket) => {
     const result = game.startGame(roomCode);
     if (result.error) { socket.emit('error', { message: result.error }); return; }
     io.to(roomCode).emit('game:picking', { room: result.room });
+    armBingoSwapTimer(roomCode);
   });
 
   // ── Standard picks ───────────────────────────────────────────────────────
@@ -450,6 +465,46 @@ io.on('connection', (socket) => {
     io.to(roomCode).emit('lobby:updated', { room: result.room });
     checkAllConfirmedAndStart(roomCode);
   });
+
+  // ── Bingo Night ──────────────────────────────────────────────────────────
+  wrapHandler(io, socket, 'player:bingo_swap', ({ index, songId } = {}) => {
+    const { roomCode, playerId } = socket.data;
+    const result = game.swapBingoSquare(roomCode, playerId, index, songId);
+    if (result.error) { socket.emit('error', { message: result.error }); return; }
+    io.to(roomCode).emit('game:updated', { room: result.room });
+  });
+
+  wrapHandler(io, socket, 'player:bingo_ready', () => {
+    const { roomCode, playerId } = socket.data;
+    const result = game.bingoReady(roomCode, playerId);
+    if (result.error) { socket.emit('error', { message: result.error }); return; }
+    io.to(roomCode).emit('game:updated', { room: result.room });
+    checkAllConfirmedAndStart(roomCode);
+  });
+
+  wrapHandler(io, socket, 'host:bingo_unmark', ({ songId } = {}) => {
+    const { roomCode, isHost } = socket.data;
+    if (!isHost) return;
+    const result = game.unmarkBingoSong(roomCode, songId);
+    if (result.error) { socket.emit('error', { message: result.error }); return; }
+    io.to(roomCode).emit('game:updated', { room: result.room });
+  });
+
+  // When the 5-minute swap window runs out, start the music for everyone.
+  function armBingoSwapTimer(roomCode) {
+    const room = game.getRoom(roomCode);
+    if (!room || room.gameMode !== 'bingo' || room.phase !== 'picking' || !room.bingoSwapEndsAt) return;
+    clearBingoSwapTimer(roomCode);
+    const deadline = room.bingoSwapEndsAt;
+    bingoSwapTimers.set(roomCode, setTimeout(() => {
+      bingoSwapTimers.delete(roomCode);
+      const r = game.getRoom(roomCode);
+      if (!r || r.phase !== 'picking' || r.bingoSwapEndsAt !== deadline) return;
+      r.players.forEach(p => { p.confirmed = true; });
+      console.log('Bingo swap time over — starting room', roomCode);
+      checkAllConfirmedAndStart(roomCode);
+    }, Math.max(0, deadline - Date.now())));
+  }
 
   function checkAllConfirmedAndStart(roomCode) {
     const room = game.getRoom(roomCode);
@@ -494,7 +549,9 @@ io.on('connection', (socket) => {
 
     // Broadcast: game is live, but grace period is active for slow pickers
     io.to(roomCode).emit('game:playing', { room: startResult.room });
-    io.to(roomCode).emit('game:grace_period', { seconds: GRACE_SECONDS });
+    clearBingoSwapTimer(roomCode);
+    // Bingo cards are already dealt, so there's nothing for slow players to finish.
+    if (startResult.room.gameMode !== 'bingo') io.to(roomCode).emit('game:grace_period', { seconds: GRACE_SECONDS });
 
     scheduleTimer(roomCode);
     if (startResult.room.musicSource === 'spotify' && spotifyTokens.has(roomCode)) {
@@ -600,6 +657,7 @@ io.on('connection', (socket) => {
   wrapHandler(io, socket, 'host:end_game', () => {
     const { roomCode } = socket.data;
     stopSpotifyPolling(roomCode);
+    clearBingoSwapTimer(roomCode);
     stopAuddPolling(roomCode);
     const result = game.endGame(roomCode);
     if (result.error) { socket.emit('error', { message: result.error }); return; }
@@ -664,6 +722,11 @@ function broadcastSongResult(roomCode, result, songTitle) {
   }
   if (result.partyEvents) {
     io.to(roomCode).emit('game:party_reveal', { ...result.partyEvents, song: songTitle });
+  }
+  if (result.bingoEvents) {
+    const { matched, songId, title, winners } = result.bingoEvents;
+    io.to(roomCode).emit('game:bingo_called', { matched, songId, title });
+    if (winners.length) io.to(roomCode).emit('game:bingo', { winners });
   }
   if (result.winner) {
     recordLeaderboardResults(result.room);
@@ -790,6 +853,7 @@ function scheduleTimer(roomCode) {
   const interval = setInterval(() => {
     const r = game.getRoom(roomCode);
     if (!r || r.phase === 'ended') { clearInterval(interval); return; }
+    if (!r.endsAt) { clearInterval(interval); return; } // Bingo Night: no time limit
     const now = Date.now();
     if (now >= r.endsAt) {
       clearInterval(interval);

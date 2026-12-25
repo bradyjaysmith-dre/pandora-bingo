@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import socket from '../socket.js';
 import { GAME_MODES } from '../gameModeInfo.js';
 import { C, SKINS, getTheme, setTheme } from '../theme.js';
+import { BINGO_THEME_LIST } from '../bingo/themes.jsx';
 
 const GENRES = ['Pop', 'Hip-Hop', 'Rock', 'R&B', 'Country', 'Electronic'];
 
@@ -50,6 +51,8 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
   const [spotifyAvailable, setSpotifyAvailable] = useState(false);
   const [spotifyNotWhitelisted, setSpotifyNotWhitelisted] = useState(false);
   const [skin, setSkin] = useState(getTheme()); // app appearance (local to this device)
+  const [bingoTheme, setBingoTheme] = useState('classic'); // Bingo Night theme night (shared with the whole room)
+  const isBingo = gameMode === 'bingo';
 
   // Fetch server config to determine which music sources to show
   useEffect(() => {
@@ -96,7 +99,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
         if (s.timeLimit) setTimeLimit(s.timeLimit);
         // if (s.pickMode) setPickMode(s.pickMode); // Song mode retired
         if (s.musicSource) setMusicSource(s.musicSource);
-        if (s.gameMode) { setGameMode(s.gameMode); if (s.gameMode !== 'standard') setShowMoreModes(true); }
+        if (s.gameMode) { setGameMode(s.gameMode); if (!['standard', 'party', 'bingo'].includes(s.gameMode)) setShowMoreModes(true); }
         if (s.blindMode !== undefined) setBlindMode(s.blindMode);
         if (s.djPickCount) setDjPickCount(s.djPickCount);
         if (s.playlistName) setPlaylistName(s.playlistName);
@@ -104,6 +107,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
         if (s.djHostTarget) setDjHostTarget(s.djHostTarget);
         if (s.djPenaltyEnabled !== undefined) setDjPenaltyEnabled(s.djPenaltyEnabled);
         if (s.djPenaltyAmount != null) setDjPenaltyAmount(s.djPenaltyAmount);
+        if (s.bingoTheme) setBingoTheme(s.bingoTheme);
         setMode('host');
       } catch {}
       sessionStorage.removeItem('pandora_pre_spotify');
@@ -206,7 +210,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
       border: active ? `2px solid ${accent}` : `1px solid ${C.border}`,
       cursor: 'pointer',
       background: active
-        ? (accent === 'var(--pb-gold)' ? 'rgba(var(--pb-gold-rgb),0.1)' : accent === 'var(--pb-orange)' ? 'rgba(var(--pb-orange-rgb),0.1)' : accent === 'var(--pb-pink)' ? 'rgba(var(--pb-pink-rgb),0.1)' : accent === 'var(--pb-blue)' ? 'rgba(var(--pb-blue-rgb),0.1)' : 'rgba(var(--pb-aqua-rgb),0.1)')
+        ? (accent === 'var(--pb-green-lt)' ? 'rgba(var(--pb-green-rgb),0.12)' : accent === 'var(--pb-gold)' ? 'rgba(var(--pb-gold-rgb),0.1)' : accent === 'var(--pb-orange)' ? 'rgba(var(--pb-orange-rgb),0.1)' : accent === 'var(--pb-pink)' ? 'rgba(var(--pb-pink-rgb),0.1)' : accent === 'var(--pb-blue)' ? 'rgba(var(--pb-blue-rgb),0.1)' : 'rgba(var(--pb-aqua-rgb),0.1)')
         : C.panelAlt,
       marginBottom: 8,
       boxShadow: active ? `0 0 10px ${accent}33` : 'none',
@@ -236,7 +240,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
   const connectSpotify = () => {
     sessionStorage.setItem('pandora_pre_spotify', JSON.stringify({
       name, matchTarget, timeLimit, musicSource, gameMode, blindMode,
-      djPickCount, playlistName, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount,
+      djPickCount, playlistName, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme,
     }));
     window.location.href = '/auth/spotify';
   };
@@ -247,15 +251,16 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
     // isn't actually driven by it yet (dynamic-songs.js just returns a
     // shuffled static pool regardless of name). Other modes still require it:
     // DJ Battle and Newlywed/Gong Show show/use the name more directly.
-    if (gameMode !== 'standard' && gameMode !== 'party' && !playlistName.trim()) { alert('Enter a playlist name'); return; }
+    if (!['standard', 'party', 'bingo'].includes(gameMode) && !playlistName.trim()) { alert('Enter a playlist name'); return; }
     if (musicSource === 'spotify' && !spotifyConnected) { alert('Connect your Spotify account first'); return; }
     const resolvedSource = (musicSource === 'spotify' && !spotifyAvailable) ? 'manual' : musicSource;
     socket.emit('host:create', {
       hostName: name.trim(), matchTarget, timeLimit,
       musicSource: resolvedSource, gameMode, blindMode,
       djPickCount, playlistName: playlistName.trim(), playlistHint: playlistHint.trim(),
-      playlistId: resolvedSource === 'spotify' ? playlistId : null,
+      playlistId: resolvedSource === 'spotify' && !isBingo ? playlistId : null,
       djHostTarget, djPenaltyEnabled, djPenaltyAmount,
+      bingoTheme: isBingo ? bingoTheme : undefined,
     });
   };
 
@@ -352,6 +357,27 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
           </div>
           <div style={s.gameModeSub}>{GAME_MODES.party.description}</div>
         </div>
+
+        <div style={s.gameModeCard(isBingo, GAME_MODES.bingo.accent)} onClick={() => setGameMode('bingo')}>
+          <div style={s.gameModeTitle(isBingo, GAME_MODES.bingo.accent)}>
+            {GAME_MODES.bingo.label}
+            <span style={s.badge('rgba(var(--pb-green-rgb),0.15)', GAME_MODES.bingo.accent, 'rgba(var(--pb-green-rgb),0.45)')}>NEW</span>
+          </div>
+          <div style={s.gameModeSub}>{GAME_MODES.bingo.description}</div>
+        </div>
+
+        {isBingo && (
+          <div style={{ padding: '12px 14px', borderRadius: 8, background: 'rgba(var(--pb-green-rgb),0.08)', border: '1px solid rgba(var(--pb-green-rgb),0.3)', marginBottom: 8 }}>
+            <label style={{ ...s.label, color: GAME_MODES.bingo.accent }}>Theme night <span style={{ color: C.muted, fontWeight: 400, textTransform: 'none', fontSize: 10 }}>(everyone in the room sees it)</span></label>
+            <select style={{ ...s.input, cursor: 'pointer', marginBottom: 6 }} value={bingoTheme} onChange={e => setBingoTheme(e.target.value)}>
+              {BINGO_THEME_LIST.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+            </select>
+            <div style={{ fontSize: 11, color: C.muted, lineHeight: 1.5 }}>
+              Sets the songs on the cards and the look of the card. Play songs from that list: any artist's version counts.
+              No time limit; you end the game when you're ready.
+            </div>
+          </div>
+        )}
 
         <div
           style={s.checkRow}
@@ -535,7 +561,13 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
                       <span style={{ fontSize: 16 }}>✓</span>
                       <span style={s.spotifyBadgeText}>Spotify connected</span>
                     </div>
-                    {/* Playlist picker — seeds the pick pool from the playlist's real artists */}
+                    {/* Playlist picker — seeds the pick pool from the playlist's real artists.
+                        Not used by Bingo Night: its cards come from the theme's song list. */}
+                    {isBingo ? (
+                      <div style={{ fontSize: 11, color: C.muted, marginTop: 8, lineHeight: 1.5 }}>
+                        Play songs from the theme night's list in Spotify; each one daubs itself about 5 seconds after it starts.
+                      </div>
+                    ) : <>
                     <label style={{ ...s.label, marginTop: 12 }}>Playlist for this game <span style={{ color: C.muted, fontWeight: 400, textTransform: 'none', fontSize: 10 }}>(recommended)</span></label>
                     <select
                       style={{ ...s.input, cursor: 'pointer' }}
@@ -558,6 +590,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
                         : 'Pick the playlist you’ll actually play. Without one, players pick from a generic artist pool that may not match what plays.'}
                     </div>
                     {playlistsError && <div style={{ fontSize: 11, color: 'var(--pb-orange-lt)', marginTop: 6 }}>{playlistsError}</div>}
+                    </>}
                   </>
                 ) : (
                   <button style={s.btnSpotify} onClick={connectSpotify}>Connect Spotify</button>
@@ -593,7 +626,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
         ── End genre picker ── */}
 
         {/* ── Universal playlist name (all modes) ── */}
-        {gameMode !== 'djbattle' && (
+        {gameMode !== 'djbattle' && !isBingo && (
           <>
             <label style={s.label}>Playlist name <span style={{ color: C.muted, fontWeight: 400, textTransform: 'none', fontSize: 10 }}>{gameMode === 'standard' ? '(optional)' : '(used to suggest artists to players)'}</span></label>
             <input
@@ -605,7 +638,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
           </>
         )}
 
-        <div style={s.row}>
+        {!isBingo && <div style={s.row}>
           <div style={{ flex: 1 }}>
             <label style={s.label}>{matchTargetLabel}</label>
             <input type="number" style={s.numInput}
@@ -618,7 +651,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
             <label style={s.label}>Time limit (min)</label>
             <input type="number" style={s.numInput} min={5} max={60} step={5} value={timeLimit} onChange={e => setTimeLimit(parseInt(e.target.value))} />
           </div>
-        </div>
+        </div>}
 
         <div style={s.divider} />
         <label style={s.label}>App theme <span style={{ color: C.muted, fontWeight: 400, textTransform: 'none', fontSize: 10 }}>(this device)</span></label>
