@@ -11,6 +11,7 @@
 // with the same id. Anything left out falls back to CLASSIC.
 import React from 'react';
 import { LegLamp, Turkey, Garland } from './ChristmasArt.jsx';
+import { Cassette, NeonSunset, Boombox } from './EightiesArt.jsx';
 
 // A plain star for the classic free square.
 function FreeStar({ size = 48, color = '#E9B81E' }) {
@@ -83,7 +84,30 @@ export const CHRISTMAS = {
   Celebrate: ({ size }) => <LegLamp size={size} />,
 };
 
-export const BINGO_THEMES = { classic: CLASSIC, christmas: CHRISTMAS };
+export const EIGHTIES = {
+  id: 'eighties',
+  label: '80s Night',
+  title: '80s Bingo Night',
+  card: {
+    frame: '#1A0F33',          // midnight purple, like the sunset sky
+    frameEdge: '#FF3EA5',      // hot-pink neon rim
+    header: ['#FF3EA5', '#27E1F2', '#FFE66B', '#7CFF6B', '#FF7A3D'], // neon letters on the dark header bar
+    headerInk: '#1A0F33',
+    headerBg: '#100822',
+    paper: '#FFFDF4',
+    ink: '#1C1A17',
+    freeBg: '#2A2238',
+    winGlow: '#27E1F2',
+  },
+  daubers: ['#FF3EA5', '#27E1F2', '#7CFF6B', '#9B3FD1', '#FF7A3D'],
+  FreeSquare: ({ size }) => <Cassette size={size} />,
+  freeLabel: 'FREE',
+  freeInfo: "Somebody's mixtape. It's a free square, so it counts for every line.",
+  Decor: () => <NeonSunset height={80} />,
+  Celebrate: ({ size }) => <Boombox size={size} />,
+};
+
+export const BINGO_THEMES = { classic: CLASSIC, christmas: CHRISTMAS, eighties: EIGHTIES };
 export const BINGO_THEME_LIST = Object.values(BINGO_THEMES).map(t => ({ id: t.id, label: t.label }));
 
 export function getBingoTheme(id) {

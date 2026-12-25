@@ -459,3 +459,12 @@ Dre decided the Christmas event should be a real game mode, not a separate app. 
 **NOT verified:** no real phone yet (layout at true 360–412px widths, tap targets, sheets vs. the home bar); no real mic (AudD) or Spotify detection against real music; the 5-minute auto-start timer (logic is in place, only the manual/ready paths were exercised); iOS Safari.
 
 **Open / next:** Dre's phone test; Chad's review of the PR; possible follow-ups: more theme nights (one pool + one look each), let the host see the theme's song list to build a playlist, swap-window clock uses each phone's own time (small skew possible).
+
+### 2026-12-25 — Bingo Night: 80s Night theme (Dre)
+
+Dre asked for an 80s Night theme. Added it the way theme nights were designed to be added: one pool + one look, no game code.
+- **Songs:** `EIGHTIES` pool in `server/bingo-pools.js` (45 hits, 1980–1989, with aliases such as "99 Red Balloons", "I Love Rock and Roll", "St. Elmo's Fire").
+- **Look:** `EIGHTIES` in `client/src/bingo/themes.jsx` + new `client/src/bingo/EightiesArt.jsx`: midnight-purple card with a hot-pink neon rim, neon B-I-N-G-O letters on a dark bar, cassette-tape free square, synthwave sunset over a neon grid above the card, boombox on BINGO, neon confetti.
+- **Verified:** client build green; title matcher spot-check (remaster/paren suffixes, aliases; "Bohemian Rhapsody" correctly not on the list); scripted socket check that an `eighties` room deals the 45-song pool; desktop Chrome at ~526px: theme picker lists it, lobby badge, swap screen + card, full row → BINGO overlay with boombox. No console errors. One fix made during the check: the sunset was cropped at wider widths, now scales to fit.
+- **NOT verified:** real phone.
+
