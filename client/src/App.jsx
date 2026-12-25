@@ -204,6 +204,13 @@ export default function App() {
   }, [isSpotifyCallback]);
 
   const handleSpotifyConnected = (tokens) => {
+    // Christmas event host connected Spotify from /xmas/host: send them back there.
+    if (sessionStorage.getItem('pb_xmas_spotify_return')) {
+      sessionStorage.removeItem('pb_xmas_spotify_return');
+      sessionStorage.setItem('pb_xmas_spotify_tokens', JSON.stringify(tokens));
+      window.location.replace('/xmas/host');
+      return;
+    }
     setSpotifyTokens(tokens);
     if (!socket.connected) {
       socket.connect();

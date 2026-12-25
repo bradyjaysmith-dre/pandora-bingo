@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
+import XmasEvent from './xmas/XmasEvent.jsx';
 import './index.css';
 import './theme.css';
 import { getTheme, setTheme } from './theme.js';
@@ -12,7 +13,8 @@ window.setPbTheme = setTheme;
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    {/* One-off Christmas event lives at /xmas (players) and /xmas/host. */}
+    {window.location.pathname.startsWith('/xmas') ? <XmasEvent /> : <App />}
   </React.StrictMode>
 );
 

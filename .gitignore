@@ -37,3 +37,6 @@ Thumbs.db
 
 # Local scratch docs/screenshots - not shared
 docs/
+
+# Christmas event state (lives on the /data volume in production)
+server/xmas-event.json

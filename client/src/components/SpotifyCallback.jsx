@@ -15,6 +15,7 @@ export default function SpotifyCallback({ onConnected }) {
 
     // ── Error path ────────────────────────────────────────────────────────
     if (errorParam) {
+      sessionStorage.removeItem('pb_xmas_spotify_return'); // Christmas event host: don't hijack a later sign-in
       const isWL = notWhitelisted;
       setIsWhitelistError(isWL);
       setError(isWL

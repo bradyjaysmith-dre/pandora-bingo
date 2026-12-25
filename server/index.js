@@ -13,6 +13,7 @@ const auddUsage = require('./audd-usage');
 const lb = require('./leaderboard');
 const feedback = require('./feedback');
 const { getDynamicPool } = require('./dynamic-songs');
+const { registerXmas } = require('./xmas');
 
 const app = express();
 const PORT = process.env.PORT || 3009;
@@ -67,6 +68,9 @@ const io = new Server(server, {
     methods: ['GET', 'POST'],
   },
 });
+
+// One-off Christmas event (own /xmas namespace + state; see server/xmas.js).
+registerXmas(io);
 
 const spotifyTokens = new Map();
 const nowPlayingIntervals = new Map();
