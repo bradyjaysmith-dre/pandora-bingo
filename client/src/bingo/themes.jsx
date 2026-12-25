@@ -10,7 +10,7 @@
 // To add a theme night: add a pool to server/bingo-pools.js and an entry here
 // with the same id. Anything left out falls back to CLASSIC.
 import React from 'react';
-import { LegLamp, Turkey, Garland } from './ChristmasArt.jsx';
+import { Turkey, ChristmasDecor, LampInCrate } from './ChristmasArt.jsx';
 import { Cassette, NeonSunset, Boombox } from './EightiesArt.jsx';
 
 // A plain star for the classic free square.
@@ -79,9 +79,9 @@ export const CHRISTMAS = {
   daubers: ['#B5222B', '#1F5A35', '#2F6FD0', '#B8913A', '#7A2E8C'],
   FreeSquare: ({ size }) => <Turkey size={size} />,
   freeLabel: 'FREE',
-  freeInfo: "The dog got to the turkey before dinner. It's a free square, so it counts for every line.",
-  Decor: () => <Garland height={46} />,
-  Celebrate: ({ size }) => <LegLamp size={size} />,
+  freeInfo: "The neighbor's hounds got to the turkey before dinner. It's a free square, so it counts for every line.",
+  Decor: ChristmasDecor,
+  Celebrate: ({ size }) => <LampInCrate size={size} />,
 };
 
 export const EIGHTIES = {

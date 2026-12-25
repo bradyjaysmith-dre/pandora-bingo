@@ -1,7 +1,10 @@
 // Original SVG art for the Christmas theme night (carried over from the
 // 2026 /xmas build): a glowing leg lamp, a lever-action BB rifle, a
 // half-eaten turkey for the free square, and a string of big C9 bulbs.
-// All drawn here, nothing copied from any film.
+// The theme is a nod to a classic holiday movie through generic props only
+// (lamp, crate, BB gun, bunny pajamas, soap, decoder pin): no title,
+// character names, quotes, stills or brands, since the app is headed for a
+// public release. All drawn here, nothing copied from any film.
 import React from 'react';
 
 export function LegLamp({ size = 120, glow = true, style }) {
@@ -151,7 +154,8 @@ export function Garland({ height = 52, count = 9, style }) {
   let wire = `M0 8`;
   for (let i = 0; i < count; i++) wire += ` Q${step * i + step / 2} 30 ${step * (i + 1)} 8`;
   return (
-    <svg viewBox={`0 0 ${w} 60`} preserveAspectRatio="xMidYMin slice" width="100%" height={height} style={{ display: 'block', ...style }} aria-hidden="true">
+    <svg viewBox={`0 0 ${w} 60`} preserveAspectRatio="xMidYMin meet" width="100%"
+      style={{ display: 'block', height: 'auto', maxHeight: height, ...style }} aria-hidden="true">
       <path d={wire} stroke="#1E3B22" strokeWidth="2.5" fill="none" />
       {Array.from({ length: count }).map((_, i) => {
         const x = step * i + step / 2;
@@ -167,5 +171,95 @@ export function Garland({ height = 52, count = 9, style }) {
         );
       })}
     </svg>
+  );
+}
+
+// ── Props from the holiday-movie homage (2026-12-25) ─────────────────────────
+// Original drawings of generic objects: no titles, names, quotes or brands.
+
+// A wooden shipping crate stenciled FRAGILE (the leg lamp arrives in it).
+export function Crate({ width = 100, style }) {
+  return (
+    <svg viewBox="0 0 100 70" width={width} height={width * 0.7} style={style} aria-label="Crate marked fragile">
+      <rect x="2" y="4" width="96" height="64" rx="2" fill="#C0894C" stroke="#6E4520" strokeWidth="2.5" />
+      {[20, 36, 52].map(y => <line key={y} x1="2" y1={y} x2="98" y2={y} stroke="#8E5E2E" strokeWidth="1.5" />)}
+      <rect x="2" y="4" width="10" height="64" fill="#A87440" stroke="#6E4520" strokeWidth="1.5" />
+      <rect x="88" y="4" width="10" height="64" fill="#A87440" stroke="#6E4520" strokeWidth="1.5" />
+      <text x="50" y="44" textAnchor="middle" fontFamily="Impact, 'Arial Black', sans-serif" fontSize="17" fill="#B5222B"
+        letterSpacing="1" transform="rotate(-6 50 40)" opacity="0.9">FRAGILE</text>
+      <text x="50" y="62" textAnchor="middle" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="6.5" fill="#4A2C12">THIS SIDE UP ↑</text>
+    </svg>
+  );
+}
+
+// Pink bunny pajamas: the hood with floppy-tall ears.
+export function BunnySuit({ size = 40, style }) {
+  return (
+    <svg viewBox="0 0 60 64" width={size} height={size * 64 / 60} style={style} aria-label="Pink bunny pajamas">
+      <ellipse cx="20" cy="17" rx="7" ry="16" fill="#F7A8C8" stroke="#C25E8C" strokeWidth="1.5" transform="rotate(-10 20 17)" />
+      <ellipse cx="20" cy="18" rx="3.2" ry="11" fill="#FFD9E8" transform="rotate(-10 20 18)" />
+      <ellipse cx="41" cy="17" rx="7" ry="16" fill="#F7A8C8" stroke="#C25E8C" strokeWidth="1.5" transform="rotate(14 41 17)" />
+      <ellipse cx="41" cy="18" rx="3.2" ry="11" fill="#FFD9E8" transform="rotate(14 41 18)" />
+      <circle cx="30" cy="44" r="18" fill="#F7A8C8" stroke="#C25E8C" strokeWidth="1.5" />
+      <ellipse cx="30" cy="47" rx="11" ry="11" fill="#F6D3B5" />
+      <circle cx="25.5" cy="44" r="1.8" fill="#2B1A10" />
+      <circle cx="34.5" cy="44" r="1.8" fill="#2B1A10" />
+      <path d="M28 49 Q30 51 32 49" fill="#E06A9A" />
+      <path d="M26 53 Q30 56 34 53" stroke="#8A4A2A" strokeWidth="1.3" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+// A bar of soap with bubbles.
+export function SoapBar({ size = 40, style }) {
+  return (
+    <svg viewBox="0 0 60 44" width={size} height={size * 44 / 60} style={style} aria-label="Bar of soap">
+      <rect x="6" y="20" width="44" height="20" rx="8" fill="#F4E3EC" stroke="#B88AA2" strokeWidth="1.5" />
+      <rect x="11" y="24" width="34" height="7" rx="3.5" fill="#FFFFFF" opacity="0.7" />
+      {[[44, 13, 5], [52, 6, 3.5], [36, 9, 3], [55, 17, 2.5]].map(([x, y, r]) => (
+        <circle key={x} cx={x} cy={y} r={r} fill="#DDF1FB" stroke="#8BBBD6" strokeWidth="1" opacity="0.9" />
+      ))}
+    </svg>
+  );
+}
+
+// A radio-premium style secret decoder pin.
+export function DecoderPin({ size = 36, style }) {
+  return (
+    <svg viewBox="0 0 50 50" width={size} height={size} style={style} aria-label="Secret decoder pin">
+      <circle cx="25" cy="25" r="22" fill="#E2B33C" stroke="#8C6A14" strokeWidth="2" />
+      <circle cx="25" cy="25" r="16" fill="#B5222B" stroke="#8C6A14" strokeWidth="1.5" />
+      {Array.from({ length: 16 }).map((_, i) => (
+        <line key={i} x1="25" y1="4.5" x2="25" y2="8" stroke="#6E520E" strokeWidth="1.3" transform={`rotate(${i * 22.5} 25 25)`} />
+      ))}
+      <circle cx="25" cy="25" r="9" fill="#F6ECD4" stroke="#8C6A14" strokeWidth="1.2" />
+      <path d="M25 18 L25 25 L30 28" stroke="#2B1A10" strokeWidth="2" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+// Garland plus a shelf of props, shown above the card.
+export function ChristmasDecor() {
+  return (
+    <div>
+      <Garland height={72} />
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 10, marginTop: 2, flexWrap: 'nowrap' }}>
+        <Crate width={52} />
+        <BBGun width={104} />
+        <BunnySuit size={32} />
+        <SoapBar size={36} />
+        <DecoderPin size={28} />
+      </div>
+    </div>
+  );
+}
+
+// BINGO celebration: the leg lamp rising out of its FRAGILE crate.
+export function LampInCrate({ size = 96 }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      <LegLamp size={size * 0.8} />
+      <div style={{ marginTop: -size * 0.55, position: 'relative' }}><Crate width={size * 1.35} /></div>
+    </div>
   );
 }

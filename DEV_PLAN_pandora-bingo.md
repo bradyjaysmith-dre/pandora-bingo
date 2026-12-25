@@ -468,3 +468,11 @@ Dre asked for an 80s Night theme. Added it the way theme nights were designed to
 - **Verified:** client build green; title matcher spot-check (remaster/paren suffixes, aliases; "Bohemian Rhapsody" correctly not on the list); scripted socket check that an `eighties` room deals the 45-song pool; desktop Chrome at ~526px: theme picker lists it, lobby badge, swap screen + card, full row → BINGO overlay with boombox. No console errors. One fix made during the check: the sunset was cropped at wider widths, now scales to fit.
 - **NOT verified:** real phone.
 
+
+### 2026-12-25 — Bingo Night: Christmas theme as a holiday-movie homage (Dre)
+
+Dre asked to make the Christmas theme a direct homage to a famous holiday cult-classic movie. **Decision (Dre):** "strong nods": recognizable props drawn from scratch, but **no movie title, character names, quotes, stills or brand names**, because the app is headed for a public release with prizes and the film is owned by a studio. Keep it that way for future edits to this theme.
+- **Added** (`client/src/bingo/ChristmasArt.jsx`): a wooden FRAGILE crate, pink bunny pajamas, a bar of soap, a secret decoder pin. Above the card: the garland plus a row of props (crate, BB gun, bunny suit, soap, decoder pin). On BINGO: the leg lamp rising out of its FRAGILE crate. Free-square text now blames the neighbor's hounds for the turkey.
+- **Fixed:** the garland bulbs were cropped on wider screens; it now scales to fit.
+- **Verified:** client build green; desktop Chrome (wide window): swap screen, prop row, full row → BINGO overlay with lamp-in-crate; no console errors.
+- **NOT verified:** real phone (watch whether the prop row fits at 360px).
