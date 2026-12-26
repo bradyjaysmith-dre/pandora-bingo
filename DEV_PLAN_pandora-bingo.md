@@ -532,3 +532,11 @@ PR #8 (step 2 logging) merged and deployed. Step 3 built on `feature/night-analy
 - **Verified:** against a local server with a test token: no / wrong token → 404, path-traversal day → 404, list + download work, report printed. Replayed the 267 real 2026-12-25 AudD results (converted to the new format, fake times): counted share 30% → 60% with steps 1–2 (filtered 143 → 62, all off-list).
 - **NOT verified:** download from production (works only after this PR deploys), a real night's log.
 - **Next:** play a game night, run `node scripts/analyze-night.js --fetch`, then step 4 (list fixes, host song list, stop re-asking AudD about a known song).
+
+### 2026-12-26 — Road Trip theme night (Dre)
+
+PR #9 (step 3) merged and deployed. New Bingo Night theme **Road Trip** (`roadtrip`) for Dre's SLC → Las Vegas family drive, on `feature/road-trip-theme`.
+- **Pool** (`server/bingo-pools.js`, 45 songs): road/driving songs (Life Is a Highway, On the Road Again, Route 66, Fast Car, Country Roads, Holiday Road, 500 Miles...), all-ages car sing-alongs (Bohemian Rhapsody, Mr. Blue Sky, Happy, Old Town Road...), Las Vegas nods (Viva Las Vegas, Luck Be a Lady, The Killers) and Utah bands (Imagine Dragons, Neon Trees). Kids in the car, so clean picks only.
+- **Look** (`client/src/bingo/RoadTripArt.jsx` + `themes.jsx`): red-rock frame, highway-sign green header, gas-pump free square, desert-highway decoration with a "LAS VEGAS 420" sign, packed car for the BINGO celebration.
+- **Verified:** client build green; matcher test passes; Road Trip matching checked on AudD-style titles ("Life Is a Highway - From \"Cars\"", "(Get Your Kicks On) Route 66", "Sunflower (Spider-Man: ...)" etc.), no duplicate ids; art rendered to an image with headless Chrome and checked by eye.
+- **NOT verified:** a real phone (card fit at 360px, the art in place on the card), AudD in a moving car.

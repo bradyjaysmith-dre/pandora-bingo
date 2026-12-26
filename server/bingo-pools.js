@@ -183,10 +183,62 @@ const EIGHTIES = [
   { id: 'true',       title: 'True', artist: 'Spandau Ballet' },
 ];
 
+// Road Trip — added 2026-12-26 for Dre's SLC → Las Vegas drive. Road and
+// driving songs plus all-ages car sing-alongs (kids in the car: clean picks),
+// with a few Las Vegas and Utah-band nods.
+const ROADTRIP = [
+  { id: 'lifehighway', title: 'Life Is a Highway', artist: 'Rascal Flatts' },
+  { id: 'ontheroad',   title: 'On the Road Again', artist: 'Willie Nelson' },
+  { id: 'borntobewild',title: 'Born to Be Wild', artist: 'Steppenwolf' },
+  { id: 'route66',     title: 'Route 66', artist: 'Chuck Berry', aliases: ['get your kicks on route 66'] },
+  { id: 'vivavegas',   title: 'Viva Las Vegas', artist: 'Elvis Presley' },
+  { id: 'fastcar',     title: 'Fast Car', artist: 'Tracy Chapman' },
+  { id: 'everywhere',  title: "I've Been Everywhere", artist: 'Johnny Cash' },
+  { id: 'countryroads',title: 'Take Me Home, Country Roads', short: 'Country Roads', artist: 'John Denver', aliases: ['country roads'] },
+  { id: 'dontstopbel', title: "Don't Stop Believin'", artist: 'Journey', aliases: ['dont stop believing'] },
+  { id: 'ownway',      title: 'Go Your Own Way', artist: 'Fleetwood Mac' },
+  { id: 'freefallin',  title: "Free Fallin'", artist: 'Tom Petty', aliases: ['free falling'] },
+  { id: 'holidayroad', title: 'Holiday Road', artist: 'Lindsey Buckingham' },
+  { id: 'bluesky',     title: 'Mr. Blue Sky', artist: 'Electric Light Orchestra' },
+  { id: 'herecomessun',title: 'Here Comes the Sun', artist: 'The Beatles' },
+  { id: 'sendme',      title: 'Send Me on My Way', artist: 'Rusted Root' },
+  { id: 'sunshine',    title: 'Walking on Sunshine', artist: 'Katrina & the Waves' },
+  { id: '500miles',    title: "I'm Gonna Be (500 Miles)", short: '500 Miles', artist: 'The Proclaimers', aliases: ['500 miles', 'im gonna be 500 miles'] },
+  { id: 'ventura',     title: 'Ventura Highway', artist: 'America' },
+  { id: 'hitroad',     title: 'Hit the Road Jack', artist: 'Ray Charles' },
+  { id: 'mountain',    title: "Ain't No Mountain High Enough", artist: 'Marvin Gaye & Tammi Terrell' },
+  { id: 'wagonwheel',  title: 'Wagon Wheel', artist: 'Darius Rucker' },
+  { id: 'oldtown',     title: 'Old Town Road', artist: 'Lil Nas X' },
+  { id: 'africa',      title: 'Africa', artist: 'Toto' },
+  { id: 'bohemian',    title: 'Bohemian Rhapsody', artist: 'Queen' },
+  { id: 'brightside',  title: 'Mr. Brightside', artist: 'The Killers' },
+  { id: 'thunder',     title: 'Thunder', artist: 'Imagine Dragons' },
+  { id: 'everybodytalks', title: 'Everybody Talks', artist: 'Neon Trees' },
+  { id: 'sweetcaroline',  title: 'Sweet Caroline', artist: 'Neil Diamond' },
+  { id: 'september',   title: 'September', artist: 'Earth, Wind & Fire' },
+  { id: 'dancingqueen',title: 'Dancing Queen', artist: 'ABBA' },
+  { id: 'happy',       title: 'Happy', artist: 'Pharrell Williams' },
+  { id: 'cantstop',    title: "Can't Stop the Feeling!", artist: 'Justin Timberlake' },
+  { id: 'shutupdance', title: 'Shut Up and Dance', artist: 'Walk the Moon' },
+  { id: 'bestday',     title: 'Best Day of My Life', artist: 'American Authors' },
+  { id: 'riptide',     title: 'Riptide', artist: 'Vance Joy' },
+  { id: 'hohey',       title: 'Ho Hey', artist: 'The Lumineers' },
+  { id: 'wakemeup',    title: 'Wake Me Up', artist: 'Avicii' },
+  { id: 'sunflower',   title: 'Sunflower', artist: 'Post Malone & Swae Lee' },
+  { id: 'luckbelady',  title: 'Luck Be a Lady', artist: 'Frank Sinatra' },
+  { id: 'radarlove',   title: 'Radar Love', artist: 'Golden Earring' },
+  { id: 'drivemycar',  title: 'Drive My Car', artist: 'The Beatles' },
+  { id: 'lowrider',    title: 'Low Rider', artist: 'War' },
+  { id: 'graceland',   title: 'Graceland', artist: 'Paul Simon' },
+  { id: 'cruise',      title: 'Cruise', artist: 'Florida Georgia Line' },
+  { id: 'sweethome',   title: 'Sweet Home Alabama', artist: 'Lynyrd Skynyrd' },
+];
+
 const THEMES = {
   classic:   { id: 'classic',   label: 'Classic Party Hits', songs: CLASSIC },
   christmas: { id: 'christmas', label: 'Christmas',          songs: CHRISTMAS },
   eighties:  { id: 'eighties',  label: '80s Night',          songs: EIGHTIES },
+  roadtrip:  { id: 'roadtrip',  label: 'Road Trip',          songs: ROADTRIP },
 };
 const DEFAULT_THEME = 'classic';
 
