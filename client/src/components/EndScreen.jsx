@@ -17,6 +17,7 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
   const [djPenaltyEnabled, setDjPenaltyEnabled] = useState(room ? room.djPenaltyEnabled || false : false);
   const [djPenaltyAmount, setDjPenaltyAmount] = useState(room ? room.djPenaltyAmount != null ? room.djPenaltyAmount : 1.0 : 1.0);
   const [bingoTheme, setBingoTheme] = useState(room ? room.bingoTheme || 'classic' : 'classic');
+  const [bingoCustom, setBingoCustom] = useState(room ? !!room.bingoCustom : false);
   const [showSettings, setShowSettings] = useState(false);
   const [spotifyAvailable, setSpotifyAvailable] = useState(false);
 
@@ -75,7 +76,7 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
   };
 
   const handlePlayAgain = () => {
-    onPlayAgain({ matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme });
+    onPlayAgain({ matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme, bingoCustom });
   };
 
   return (
@@ -133,6 +134,10 @@ export default function EndScreen({ room, playerId, isHost, onPlayAgain, onLeave
                     style={{ ...s.numInput, width:'100%', boxSizing:'border-box', marginBottom:8, cursor:'pointer' }}>
                     {BINGO_THEME_LIST.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
                   </select>
+                  <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, cursor: 'pointer', fontSize: 13 }}>
+                    <input type="checkbox" checked={bingoCustom} onChange={e => setBingoCustom(e.target.checked)} style={{ width: 18, height: 18 }} />
+                    Advanced: custom songs
+                  </label>
                 </>
               )}
               <div style={s.gameModeCard(gameMode==='standard','var(--pb-blue)')} onClick={() => setGameMode('standard')}>

@@ -540,3 +540,17 @@ PR #9 (step 3) merged and deployed. New Bingo Night theme **Road Trip** (`roadtr
 - **Look** (`client/src/bingo/RoadTripArt.jsx` + `themes.jsx`): red-rock frame, highway-sign green header, gas-pump free square, desert-highway decoration with a "LAS VEGAS 420" sign, packed car for the BINGO celebration.
 - **Verified:** client build green; matcher test passes; Road Trip matching checked on AudD-style titles ("Life Is a Highway - From \"Cars\"", "(Get Your Kicks On) Route 66", "Sunflower (Spider-Man: ...)" etc.), no duplicate ids; art rendered to an image with headless Chrome and checked by eye.
 - **NOT verified:** a real phone (card fit at 360px, the art in place on the card), AudD in a moving car.
+
+### 2026-12-26 — Bingo Night advanced setup: custom songs, new card, playlist step (Dre)
+
+Dre's request for the Road Trip alpha (just Dre + his two adult kids): edit the song list before the game, let players re-roll and choose songs, then curate the playlist before the music starts. Built on `feature/bingo-advanced-setup`.
+- **Advanced mode** = host checkbox "Advanced: custom songs" under Theme night (Home, and Play again on the End screen). Stored as `room.bingoCustom`.
+- **Host adds songs** (advanced) with the built-in song search (`/api/itunes/search`), in the lobby or during swap time (`host:bingo_add_song`); can remove an added song that's on no card (`host:bingo_remove_song`). A title already in the pool is reused, not duplicated.
+- **🎲 New card** (all bingo rooms) during the player's swap time (`player:bingo_new_card`).
+- **Any song on a square** (advanced): tap a square → "Put any song here" search (or use the text as typed) → `player:bingo_custom_square`. The song joins the room pool. Until swap time runs out.
+- **Playlist step** (advanced): when swap time ends or everyone's ready, cards lock (`room.bingoCurating`) instead of the music starting. Host sees every song on a card, most-carded first, with "Copy the song list", then "▶ Start the music". The host can also lock early. Players see "The host is setting up the playlist."
+- **Matching** now goes through `game.matchBingoSong(room, title)`: theme list first, then the room's added songs (`bingoPools.matchInSongs`, same exact/no-spaces/fuzzy rules). Used for daubing and the AudD gate bypass, so added songs count as on-list.
+- **Logged:** pool_song_added, card_redealt, custom_square, cards_locked (+ `bingoCustom` on room_created).
+- Play again keeps the advanced setting but starts from the theme list again (added songs are dropped).
+- **Verified:** client build green; scripted socket test against the real server (AudD stubbed), run 3×, all pass: host add in lobby + duplicate reuse, new card, custom square reusing a list song and adding a new one, remove blocked for a carded song, all-ready → locked (not playing), no custom squares after lock, host start → playing, AudD match of an added song bypasses the gate and daubs; normal room: no adding, new card works, all-ready starts the music directly; Play again keeps advanced and drops added songs.
+- **NOT verified:** any of the new screens on a real phone (search sheet, pool editor, playlist list at 360px).

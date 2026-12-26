@@ -13,7 +13,6 @@ const auddUsage = require('./audd-usage');
 const lb = require('./leaderboard');
 const feedback = require('./feedback');
 const { getDynamicPool } = require('./dynamic-songs');
-const bingoPools = require('./bingo-pools');
 const eventLog = require('./eventLog');
 
 const app = express();
@@ -150,7 +149,7 @@ app.post('/api/audd/identify', async (req, res) => {
       // Is the title on this Bingo Night room's theme list?
       const room = roomCode ? game.getRoom(roomCode) : null;
       const isBingo = !!(room && room.gameMode === 'bingo');
-      const listSong = (result && isBingo) ? bingoPools.matchSong(room.bingoTheme, result.title) : null;
+      const listSong = (result && isBingo) ? game.matchBingoSong(room, result.title) : null;
 
       // Apple Music confidence gate (see AUDD_REQUIRE_APPLE_MUSIC above).
       // Bingo Night exception: only the title counts there, and it has to be on
@@ -431,9 +430,9 @@ io.on('connection', (socket) => {
   });
 
   // ── Create room ──────────────────────────────────────────────────────────
-  wrapHandler(io, socket, 'host:create', ({ hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme }) => {
+  wrapHandler(io, socket, 'host:create', ({ hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme, bingoCustom }) => {
     const hostId = uuidv4();
-    const room = game.createRoom({ hostId, hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme });
+    const room = game.createRoom({ hostId, hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme, bingoCustom });
     socket.join(room.code);
     socket.data.roomCode = room.code;
     socket.data.playerId = hostId;
@@ -451,7 +450,7 @@ io.on('connection', (socket) => {
     if (musicSource === 'audd') startAuddPolling(room.code);
     eventLog.forgetRoom(room.code);
     eventLog.newGame(room.code);
-    eventLog.log('room_created', { ...eventLog.roomFields(room), host: eventLog.playerTag(hostId), matchTarget: room.matchTarget ?? null, timeLimit: room.timeLimit ?? null });
+    eventLog.log('room_created', { ...eventLog.roomFields(room), host: eventLog.playerTag(hostId), matchTarget: room.matchTarget ?? null, timeLimit: room.timeLimit ?? null, bingoCustom: !!room.bingoCustom });
     // Register host in leaderboard
     lb.getOrCreate(hostName);
     // Kick off async artist pool generation — seed from the real Spotify
@@ -460,11 +459,11 @@ io.on('connection', (socket) => {
   });
 
   // ── Reset room for new game ──────────────────────────────────────────────
-  wrapHandler(io, socket, 'host:reset', ({ matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme }) => {
+  wrapHandler(io, socket, 'host:reset', ({ matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme, bingoCustom }) => {
     const { roomCode } = socket.data;
     stopSpotifyPolling(roomCode);
     clearBingoSwapTimer(roomCode);
-    const result = game.resetRoom(roomCode, { matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme });
+    const result = game.resetRoom(roomCode, { matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme, bingoCustom });
     if (result.error) { socket.emit('error', { message: result.error }); return; }
     io.to(roomCode).emit('room:reset', { room: result.room });
     eventLog.newGame(roomCode);
@@ -602,6 +601,62 @@ io.on('connection', (socket) => {
     io.to(roomCode).emit('game:updated', { room: result.room });
   });
 
+  // ── Bingo advanced setup ───────────────────────────────────────────────
+  function lockCards(roomCode, trigger) {
+    clearBingoSwapTimer(roomCode);
+    const result = game.lockBingoCards(roomCode);
+    if (result.error) return result;
+    io.to(roomCode).emit('game:updated', { room: result.room });
+    eventLog.log('cards_locked', { ...eventLog.roomFields(result.room), trigger, poolSize: result.room.bingoSongs.length,
+      customSongs: result.room.bingoSongs.filter(s => s.custom).length });
+    return result;
+  }
+
+  function emitRoom(room) {
+    io.to(room.code).emit(room.phase === 'lobby' ? 'lobby:updated' : 'game:updated', { room });
+  }
+
+  wrapHandler(io, socket, 'host:bingo_add_song', ({ title, artist } = {}) => {
+    const { roomCode, isHost } = socket.data;
+    if (!isHost) return;
+    const result = game.hostAddBingoSong(roomCode, title, artist);
+    if (result.error) { socket.emit('error', { message: result.error }); return; }
+    emitRoom(result.room);
+    if (!result.existed) eventLog.log('pool_song_added', { ...eventLog.roomFields(result.room), by: 'host', title: result.song.title, artist: result.song.artist });
+  });
+
+  wrapHandler(io, socket, 'host:bingo_remove_song', ({ songId } = {}) => {
+    const { roomCode, isHost } = socket.data;
+    if (!isHost) return;
+    const result = game.hostRemoveBingoSong(roomCode, songId);
+    if (result.error) { socket.emit('error', { message: result.error }); return; }
+    emitRoom(result.room);
+  });
+
+  wrapHandler(io, socket, 'player:bingo_new_card', () => {
+    const { roomCode, playerId } = socket.data;
+    const result = game.newBingoCard(roomCode, playerId);
+    if (result.error) { socket.emit('error', { message: result.error }); return; }
+    io.to(roomCode).emit('game:updated', { room: result.room });
+    eventLog.log('card_redealt', { ...eventLog.roomFields(result.room), player: eventLog.playerTag(playerId) });
+  });
+
+  wrapHandler(io, socket, 'player:bingo_custom_square', ({ index, title, artist } = {}) => {
+    const { roomCode, playerId } = socket.data;
+    const result = game.customBingoSquare(roomCode, playerId, index, title, artist);
+    if (result.error) { socket.emit('error', { message: result.error }); return; }
+    io.to(roomCode).emit('game:updated', { room: result.room });
+    eventLog.log('custom_square', { ...eventLog.roomFields(result.room), player: eventLog.playerTag(playerId),
+      title: result.song.title, artist: result.song.artist, newToPool: !result.existed });
+  });
+
+  wrapHandler(io, socket, 'host:bingo_lock_cards', () => {
+    const { roomCode, isHost } = socket.data;
+    if (!isHost) return;
+    const result = lockCards(roomCode, 'host');
+    if (result && result.error) socket.emit('error', { message: result.error });
+  });
+
   // When the 5-minute swap window runs out, start the music for everyone.
   function armBingoSwapTimer(roomCode) {
     const room = game.getRoom(roomCode);
@@ -613,7 +668,7 @@ io.on('connection', (socket) => {
       const r = game.getRoom(roomCode);
       if (!r || r.phase !== 'picking' || r.bingoSwapEndsAt !== deadline) return;
       r.players.forEach(p => { p.confirmed = true; });
-      console.log('Bingo swap time over — starting room', roomCode);
+      console.log('Bingo swap time over —', r.bingoCustom ? 'locking cards in' : 'starting', 'room', roomCode);
       checkAllConfirmedAndStart(roomCode, 'timer');
     }, Math.max(0, deadline - Date.now())));
   }
@@ -628,6 +683,12 @@ io.on('connection', (socket) => {
       ? room.players.filter(p => p.id !== room.hostId)
       : room.players;
     const allConfirmed = relevantPlayers.length > 0 && relevantPlayers.every(p => p.confirmed);
+    // Bingo advanced setup: once every card is set, lock them and hand the
+    // host the playlist step. The music starts when the host says so.
+    if (allConfirmed && room.gameMode === 'bingo' && room.bingoCustom) {
+      if (!room.bingoCurating) lockCards(roomCode, trigger);
+      return;
+    }
     if (allConfirmed) {
       const startResult = game.startCountdown(roomCode);
       io.to(roomCode).emit('game:playing', { room: startResult.room });

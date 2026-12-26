@@ -352,4 +352,25 @@ function matchSong(themeId, title) {
   return bestScore >= FUZZY_MIN_SCORE ? byId(best) : null;
 }
 
-module.exports = { FREE, DEFAULT_THEME, resolveTheme, getSongs, listThemes, matchSong, normTitle };
+// Match a title against any list of songs (used for songs added in a room's
+// advanced setup, which aren't in a theme index). Same rules as matchSong.
+function matchInSongs(songs, title) {
+  if (!songs || !songs.length) return null;
+  const cands = titleCandidates(title).filter(c => !NEVER_INDEX.has(c));
+  const keyed = [];
+  for (const song of songs) {
+    for (const k of [song.title, ...(song.aliases || [])]) {
+      for (const c of titleCandidates(k)) if (!NEVER_INDEX.has(c)) keyed.push({ key: c, song });
+    }
+  }
+  for (const c of cands) { const hit = keyed.find(k => k.key === c); if (hit) return hit.song; }
+  for (const c of cands) { const hit = keyed.find(k => compact(k.key) === compact(c)); if (hit) return hit.song; }
+  let best = null, bestScore = 0;
+  for (const c of cands) for (const k of keyed) {
+    const score = wordOverlap(c, k.key);
+    if (score > bestScore) { bestScore = score; best = k.song; }
+  }
+  return bestScore >= FUZZY_MIN_SCORE ? best : null;
+}
+
+module.exports = { FREE, DEFAULT_THEME, resolveTheme, getSongs, listThemes, matchSong, matchInSongs, normTitle };
