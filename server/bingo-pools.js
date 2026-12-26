@@ -209,18 +209,43 @@ function titleCandidates(title) {
 // (e.g. Darlene Love's "Christmas (Baby Please Come Home)" strips to "christmas").
 const NEVER_INDEX = new Set(['christmas']);
 
-const INDEXES = {}; // themeId → Map(normalized title → song id)
+// Spaces removed, so "snow man" and "snowman" compare equal.
+const compact = (c) => c.replace(/ /g, '');
+
+// Fuzzy fallback: word-overlap (Dice) score between two normalized titles.
+// Only titles of 3+ words take part, so short generic titles ("Last Christmas",
+// "Merry Christmas") can never be confused with one another.
+const FUZZY_MIN_WORDS = 3;
+const FUZZY_MIN_SCORE = 0.8;
+function wordOverlap(a, b) {
+  const A = new Set(a.split(' '));
+  const B = new Set(b.split(' '));
+  if (A.size < FUZZY_MIN_WORDS || B.size < FUZZY_MIN_WORDS) return 0;
+  let common = 0;
+  for (const w of A) if (B.has(w)) common++;
+  return (2 * common) / (A.size + B.size);
+}
+
+const INDEXES = {};  // themeId → Map(normalized title → song id)
+const COMPACT = {};  // themeId → Map(normalized title without spaces → song id)
+const FUZZY = {};    // themeId → [{ key, id }] for the word-overlap fallback
 for (const theme of Object.values(THEMES)) {
   const index = new Map();
+  const compactIndex = new Map();
+  const fuzzy = [];
   for (const song of theme.songs) {
     for (const k of [song.title, ...(song.aliases || [])]) {
       for (const c of titleCandidates(k)) {
         if (NEVER_INDEX.has(c)) continue;
         if (!index.has(c)) index.set(c, song.id);
+        if (!compactIndex.has(compact(c))) compactIndex.set(compact(c), song.id);
+        fuzzy.push({ key: c, id: song.id });
       }
     }
   }
   INDEXES[theme.id] = index;
+  COMPACT[theme.id] = compactIndex;
+  FUZZY[theme.id] = fuzzy;
 }
 
 function resolveTheme(themeId) {
@@ -239,13 +264,28 @@ function listThemes() {
 }
 
 // Find the pool song a played title belongs to, or null.
+// Tries, in order: exact normalized title, the same with spaces removed
+// ("Frosty The Snow Man" = "Frosty the Snowman"), then a word-overlap fallback
+// for garbled titles ("Here Comes Sant Right a Claus (Down Santa Claus Lane)").
 function matchSong(themeId, title) {
   const id = resolveTheme(themeId);
-  const index = INDEXES[id];
-  for (const c of titleCandidates(title)) {
-    if (index.has(c)) return THEMES[id].songs.find(s => s.id === index.get(c)) || null;
+  const byId = (songId) => THEMES[id].songs.find(s => s.id === songId) || null;
+  const cands = titleCandidates(title).filter(c => !NEVER_INDEX.has(c));
+  for (const c of cands) {
+    if (INDEXES[id].has(c)) return byId(INDEXES[id].get(c));
   }
-  return null;
+  for (const c of cands) {
+    if (COMPACT[id].has(compact(c))) return byId(COMPACT[id].get(compact(c)));
+  }
+  let best = null;
+  let bestScore = 0;
+  for (const c of cands) {
+    for (const { key, id: songId } of FUZZY[id]) {
+      const score = wordOverlap(c, key);
+      if (score > bestScore) { bestScore = score; best = songId; }
+    }
+  }
+  return bestScore >= FUZZY_MIN_SCORE ? byId(best) : null;
 }
 
 module.exports = { FREE, DEFAULT_THEME, resolveTheme, getSongs, listThemes, matchSong, normTitle };

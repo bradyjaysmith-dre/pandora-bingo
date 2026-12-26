@@ -125,7 +125,7 @@ See feature spec below. Manual/copy-paste only for v1 — no new external API in
 
 ---
 
-### Session 8 — Recognition logging & gameplay analysis 🔲 (planned, parked for Dre to revisit; nothing built)
+### Session 8 — Recognition logging & gameplay analysis 🟡 (step 1 quick wins built 2026-12-26, PR open; steps 2–4 not started)
 **Why:** at the 2026-12-25 Christmas/80s Bingo Night, many songs seemed "unrecognized" and we couldn't tell whether AudD didn't know the song, background noise spoiled the clip, or the app broke. **Full plan: `LOGGING_PLAN_pandora-bingo.md`** (read it before starting).
 
 **What tonight's logs already showed (267 AudD calls):** 79 used (30%); **143 (54%) heard correctly, then dropped by our own Apple Music gate** (Band Aid, Blue Christmas, Happy Xmas and Joy to the World are on the Christmas list and were lost this way; the drops also wasted ~140 calls on retries); 45 (17%) real AudD misses. Also: many songs heard fine but not on the theme's list (playlist and card list don't line up); a matcher bug ("Snow Man" vs "Snowman"); the theme isn't logged on "Play again".
@@ -500,3 +500,13 @@ After the Christmas and 80s Bingo Night games, Dre asked why so many songs came 
 - **Checked against tonight's Railway log** (deploy `0c2168a9`): 267 AudD calls; 143 were correct matches dropped by our Apple Music gate, 45 were true misses, 79 counted. The gate's premise (real recordings always carry Apple Music data) is false for many classic holiday recordings. Also found off-list songs, a "Snow Man"/"Snowman" matcher bug, and no theme in the "Play again" log line.
 - **Not changed:** the gate is still on in production (`AUDD_REQUIRE_APPLE_MUSIC` unset); Dre to decide.
 - **Next:** Dre reviews the plan, then step 1 (quick wins) as its own PR.
+
+### 2026-12-26 — Session 8 step 1: recognition quick wins (Dre)
+
+Built step 1 of `LOGGING_PLAN_pandora-bingo.md` on `feature/game-analytics-plan` (same branch as the plan, one PR).
+- **Apple Music gate bypass for Bingo Night** (`server/index.js`): in a bingo room, a match with no Apple Music data is accepted when its title is on the room's theme list; logged as `gate bypassed (on <theme> list as <id>)`. Off-list titles and every other mode are still gated. `AUDD_REQUIRE_APPLE_MUSIC` is unchanged in Railway (still on).
+- **Title matcher** (`server/bingo-pools.js`): after the exact match, compares with spaces removed ("Frosty The Snow Man" = "Frosty the Snowman"), then a word-overlap fallback (Dice ≥ 0.8, titles of 3+ words only) for garbled titles like "Here Comes Sant Right a Claus (Down Santa Claus Lane)".
+- **Theme on "Play again"**: the `Room reset:` log line now prints mode + theme.
+- **Verified:** new `scripts/test-bingo-matcher.js` (last night's real AudD titles, incl. 8 off-list titles that must NOT daub, plus every list title matching itself): all pass. Scripted smoke test booting the real server with AudD stubbed: on-list bingo title without Apple data passes; off-list bingo title, standard-mode room and missing room code stay gated; reset log shows the new theme. No client changes.
+- **NOT verified:** a real game night with a phone and real AudD.
+- **Next:** Dre merges when ready (deploy between game nights), then test at a party; then step 2 (logging).
