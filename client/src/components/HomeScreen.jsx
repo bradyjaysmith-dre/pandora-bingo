@@ -52,6 +52,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
   const [spotifyNotWhitelisted, setSpotifyNotWhitelisted] = useState(false);
   const [skin, setSkin] = useState(getTheme()); // app appearance (local to this device)
   const [bingoTheme, setBingoTheme] = useState('classic'); // Bingo Night theme night (shared with the whole room)
+  const [bingoCustom, setBingoCustom] = useState(false);   // Bingo Night advanced setup: custom songs + playlist step
   const isBingo = gameMode === 'bingo';
 
   // Fetch server config to determine which music sources to show
@@ -108,6 +109,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
         if (s.djPenaltyEnabled !== undefined) setDjPenaltyEnabled(s.djPenaltyEnabled);
         if (s.djPenaltyAmount != null) setDjPenaltyAmount(s.djPenaltyAmount);
         if (s.bingoTheme) setBingoTheme(s.bingoTheme);
+        if (s.bingoCustom !== undefined) setBingoCustom(!!s.bingoCustom);
         setMode('host');
       } catch {}
       sessionStorage.removeItem('pandora_pre_spotify');
@@ -240,7 +242,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
   const connectSpotify = () => {
     sessionStorage.setItem('pandora_pre_spotify', JSON.stringify({
       name, matchTarget, timeLimit, musicSource, gameMode, blindMode,
-      djPickCount, playlistName, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme,
+      djPickCount, playlistName, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme, bingoCustom,
     }));
     window.location.href = '/auth/spotify';
   };
@@ -261,6 +263,7 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
       playlistId: resolvedSource === 'spotify' && !isBingo ? playlistId : null,
       djHostTarget, djPenaltyEnabled, djPenaltyAmount,
       bingoTheme: isBingo ? bingoTheme : undefined,
+      bingoCustom: isBingo ? bingoCustom : undefined,
     });
   };
 
@@ -376,6 +379,17 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
               Sets the songs on the cards and the look of the card. Play songs from that list: any artist's version counts.
               No time limit; you end the game when you're ready.
             </div>
+            <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 10, cursor: 'pointer' }}>
+              <input type="checkbox" checked={bingoCustom} onChange={e => setBingoCustom(e.target.checked)}
+                style={{ width: 20, height: 20, marginTop: 1, flexShrink: 0, accentColor: 'var(--pb-green)' }} />
+              <span style={{ fontSize: 13, color: C.text, lineHeight: 1.45 }}>
+                <b>Advanced: custom songs</b>
+                <span style={{ display: 'block', fontSize: 11, color: C.muted }}>
+                  You can add songs to the list, and players can search any song onto a square during swap time.
+                  Then the cards lock and you get a song list to build your playlist before the music starts.
+                </span>
+              </span>
+            </label>
           </div>
         )}
 

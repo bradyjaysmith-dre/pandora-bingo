@@ -23,7 +23,7 @@ function makePlayer(id, name) {
   };
 }
 
-function createRoom({ hostId, hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme }) {
+function createRoom({ hostId, hostName, matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme, bingoCustom }) {
   const code = Math.random().toString(36).slice(2, 8).toUpperCase();
   const room = {
     code, hostId, matchTarget, timeLimit,
@@ -51,6 +51,7 @@ function createRoom({ hostId, hostName, matchTarget, timeLimit, musicSource, gam
     playedSongs: [],
     startedAt: null, endsAt: null, winner: null,
     coinFlip: false, tiedPlayers: null,
+    bingoCustom: !!bingoCustom, // Bingo Night advanced setup (custom songs + playlist step)
   };
   setBingoTheme(room, bingoTheme);
   rooms.set(code, room);
@@ -112,9 +113,10 @@ function removePlayer(code, playerId) {
   return { room };
 }
 
-function resetRoom(code, { matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme }) {
+function resetRoom(code, { matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme, bingoCustom }) {
   const room = getRoom(code);
   if (!room) return { error: 'Room not found' };
+  if (bingoCustom !== undefined) room.bingoCustom = !!bingoCustom;
   room.matchTarget = matchTarget;
   room.timeLimit = timeLimit;
   room.pickMode = 'artists'; // Song mode retired
@@ -202,6 +204,7 @@ function startGame(code) {
     // Bingo Night's "picking" phase is the swap window: deal every card now.
     const swapUntil = Date.now() + BINGO_SWAP_MS;
     room.bingoSwapEndsAt = swapUntil;
+    room.bingoCurating = false;
     room.players.forEach(p => dealBingoCard(room, p, swapUntil));
   }
   return { room };
@@ -218,6 +221,7 @@ function startCountdown(code) {
     const now = Date.now();
     room.endsAt = null;
     room.bingoSwapEndsAt = now;
+    room.bingoCurating = false;
     room.players.forEach(p => {
       if (!p.card) dealBingoCard(room, p, now);
       if (p.swapUntil && p.swapUntil > now) p.swapUntil = now;
@@ -613,6 +617,8 @@ function setBingoTheme(room, themeId) {
   room.bingoSongs = room.gameMode === 'bingo' ? bingoPools.getSongs(room.bingoTheme) : [];
   room.bingoWinners = [];   // [{ playerId, name, line, place, at }]
   room.bingoSwapEndsAt = null;
+  room.bingoCurating = false; // advanced setup: cards locked, host preparing the playlist
+  room.bingoCustomSeq = 0;
 }
 
 function shuffled(arr) {
@@ -663,7 +669,7 @@ function recalcBingo(room) {
 }
 
 function playSongBingo(room, song) {
-  const match = bingoPools.matchSong(room.bingoTheme, song.title);
+  const match = matchBingoSong(room, song.title);
   const alreadyCalled = match && bingoCalledIds(room).has(match.id);
   song.bingoId = match ? match.id : null;
   const winners = (match && !alreadyCalled) ? recalcBingo(room) : [];
@@ -716,6 +722,111 @@ function unmarkBingoSong(code, songId) {
   return { room };
 }
 
+// The room's song for a played title: the theme list first, then songs added
+// in advanced setup. Only songs actually in the room's pool count.
+function matchBingoSong(room, title) {
+  if (!room || !room.bingoSongs) return null;
+  const themeHit = bingoPools.matchSong(room.bingoTheme, title);
+  if (themeHit && room.bingoSongs.some(s => s.id === themeHit.id)) return themeHit;
+  return bingoPools.matchInSongs(room.bingoSongs.filter(s => s.custom), title);
+}
+
+// Add a song to the room's pool (advanced setup), or return the existing one
+// if the title is already there.
+function addBingoSong(room, title, artist, addedBy) {
+  const t = String(title || '').trim().slice(0, 120);
+  const a = String(artist || '').trim().slice(0, 120);
+  if (!t) return { error: 'Song title needed' };
+  const existing = matchBingoSong(room, t);
+  if (existing) return { song: existing, existed: true };
+  if (room.bingoSongs.length >= 200) return { error: 'The song list is full' };
+  room.bingoCustomSeq = (room.bingoCustomSeq || 0) + 1;
+  const short = t.replace(/\s*[(\[][^)\]]*[)\]]/g, '').split(/\s[-–—]\s/)[0].trim() || t;
+  const song = { id: `c${room.bingoCustomSeq}`, title: t, short, artist: a || 'Unknown artist', custom: true, addedBy };
+  room.bingoSongs.push(song);
+  return { song, existed: false };
+}
+
+function canEditPool(room) {
+  return room && room.gameMode === 'bingo' && room.bingoCustom && !room.bingoCurating &&
+    (room.phase === 'lobby' || room.phase === 'picking');
+}
+
+// Host adds a song to the pool (advanced setup), in the lobby or during swap time.
+function hostAddBingoSong(code, title, artist) {
+  const room = getRoom(code);
+  if (!canEditPool(room)) return { error: 'Songs can only be added before the cards are locked' };
+  const r = addBingoSong(room, title, artist, 'host');
+  return r.error ? r : { room, ...r };
+}
+
+// Host removes a song they added (not a theme song), if no card holds it.
+function hostRemoveBingoSong(code, songId) {
+  const room = getRoom(code);
+  if (!canEditPool(room)) return { error: 'Songs can only be removed before the cards are locked' };
+  const song = room.bingoSongs.find(s => s.id === songId);
+  if (!song || !song.custom) return { error: 'Only added songs can be removed' };
+  if (room.players.some(p => p.card && p.card.includes(songId))) return { error: 'That song is on a card already' };
+  room.bingoSongs = room.bingoSongs.filter(s => s.id !== songId);
+  return { room };
+}
+
+function myOpenSwap(room, playerId) {
+  if (!room || room.gameMode !== 'bingo') return { error: 'Room not found' };
+  const p = room.players.find(pl => pl.id === playerId);
+  if (!p || !p.card) return { error: 'No card yet' };
+  if (!p.swapUntil || Date.now() > p.swapUntil) return { error: 'Your swap time is over' };
+  return { p };
+}
+
+// "New card": deal a fresh random card, keeping the player's swap deadline.
+function newBingoCard(code, playerId) {
+  const room = getRoom(code);
+  const { p, error } = myOpenSwap(room, playerId);
+  if (error) return { error };
+  const called = bingoCalledIds(room);
+  const ids = shuffled(room.bingoSongs.map(s => s.id).filter(id => !called.has(id))).slice(0, 24);
+  if (ids.length < 24) return { error: 'Not enough songs for a new card' };
+  ids.splice(BINGO_CENTER, 0, bingoPools.FREE);
+  p.card = ids;
+  if (room.phase === 'playing') recalcBingo(room);
+  return { room };
+}
+
+// Advanced setup: put any song (from search) on one of my squares. The song
+// joins the room's pool so it can be detected.
+function customBingoSquare(code, playerId, index, title, artist) {
+  const room = getRoom(code);
+  if (!room || !room.bingoCustom) return { error: 'Custom songs are off in this room' };
+  const { p, error } = myOpenSwap(room, playerId);
+  if (error) return { error };
+  const i = Number(index);
+  if (!Number.isInteger(i) || i < 0 || i > 24 || i === BINGO_CENTER) return { error: "That square can't be changed" };
+  const r = addBingoSong(room, title, artist, 'player');
+  if (r.error) return r;
+  if (p.card.includes(r.song.id)) return { error: 'That song is already on your card' };
+  if (bingoCalledIds(room).has(r.song.id)) return { error: 'That song already played' };
+  p.card[i] = r.song.id;
+  if (room.phase === 'playing') recalcBingo(room);
+  return { room, song: r.song, existed: r.existed };
+}
+
+// Advanced setup: close everyone's swap time and let the host prepare the
+// playlist before the music starts.
+function lockBingoCards(code) {
+  const room = getRoom(code);
+  if (!room || room.gameMode !== 'bingo' || room.phase !== 'picking') return { error: 'Not in swap time' };
+  const now = Date.now();
+  room.players.forEach(p => {
+    if (!p.card) dealBingoCard(room, p, now);
+    if (p.swapUntil && p.swapUntil > now) p.swapUntil = now;
+    p.confirmed = true;
+  });
+  room.bingoSwapEndsAt = null;
+  room.bingoCurating = true;
+  return { room };
+}
+
 function deleteRoom(code) { rooms.delete(code); }
 
 module.exports = {
@@ -724,6 +835,7 @@ module.exports = {
   toggleBlindMode, startGame, startCountdown,
   playSong, addTime, endGame, deleteRoom,
   swapBingoSquare, bingoReady, unmarkBingoSong,
+  matchBingoSong, hostAddBingoSong, hostRemoveBingoSong, newBingoCard, customBingoSquare, lockBingoCards,
   listBingoThemes: bingoPools.listThemes,
   _bingo: { BINGO_LINES, BINGO_CENTER, bingoLine },
 };

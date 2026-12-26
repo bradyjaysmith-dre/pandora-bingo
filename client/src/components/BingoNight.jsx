@@ -162,15 +162,22 @@ function Sheet({ theme, title, onClose, children }) {
   );
 }
 
-function SwapSheet({ theme, card, index, songs, songsById, called, onPick, onClose }) {
+function SwapSheet({ theme, card, index, songs, songsById, called, onPick, onCustom, onClose }) {
   const current = songsById.get(card[index]);
   const onCard = new Set(card);
   const options = songs.filter(s => !onCard.has(s.id) && !called.has(s.id)).sort((a, b) => a.short.localeCompare(b.short));
   return (
     <Sheet theme={theme} title="Trade this song" onClose={onClose}>
       <div style={{ fontSize: 15, margin: '6px 4px 10px', opacity: 0.8 }}>
-        Swapping out <b>{current ? current.title : ''}</b>. Pick the song you'd rather have:
+        Swapping out <b>{current ? current.title : ''}</b>.
       </div>
+      {onCustom && (
+        <div style={{ marginBottom: 12 }}>
+          <div style={{ fontWeight: 800, margin: '0 4px 6px' }}>Put any song here</div>
+          <SongSearch theme={theme} placeholder="Search any song or artist" onPick={onCustom} />
+          <div style={{ fontWeight: 800, margin: '14px 4px 6px' }}>Or pick one from the list</div>
+        </div>
+      )}
       {options.map(s => (
         <button key={s.id} onClick={() => onPick(s.id)} style={{
           ...btn, display: 'block', width: '100%', textAlign: 'left', background: '#fff', color: theme.card.ink,
@@ -207,6 +214,142 @@ function InfoSheet({ theme, song, called, onClose }) {
   );
 }
 
+// ── Song search (Apple's free catalog search, /api/itunes/search) ──────────
+// Used by advanced setup: the host adds songs to the list, players put any
+// song on a square. `dark` styles it for the app's dark screens.
+export function SongSearch({ theme, placeholder, onPick, dark }) {
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const seq = useRef(0);
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) { setResults([]); return; }
+    const my = ++seq.current;
+    setLoading(true);
+    const t = setTimeout(() => {
+      fetch(`/api/itunes/search?q=${encodeURIComponent(term)}&type=track`)
+        .then(r => r.json())
+        .then(list => { if (my === seq.current) setResults(Array.isArray(list) ? list.slice(0, 10) : []); })
+        .catch(() => { if (my === seq.current) setResults([]); })
+        .finally(() => { if (my === seq.current) setLoading(false); });
+    }, 350);
+    return () => clearTimeout(t);
+  }, [q]);
+  const pick = (title, artist) => { onPick(title, artist); setQ(''); setResults([]); };
+  const fg = dark ? T.cream : theme.card.ink;
+  const rowBg = dark ? 'rgba(255,255,255,.06)' : '#fff';
+  const border = dark ? '1px solid rgba(255,255,255,.15)' : '1px solid rgba(0,0,0,.12)';
+  return (
+    <div>
+      <input value={q} onChange={e => setQ(e.target.value)} placeholder={placeholder || 'Search songs'}
+        style={{ width: '100%', boxSizing: 'border-box', minHeight: 46, borderRadius: 10, border, padding: '0 12px',
+          fontSize: 16, fontFamily: T.fontBody, background: dark ? 'rgba(0,0,0,.25)' : '#fff', color: fg }} />
+      {loading && <div style={{ fontSize: 13, opacity: 0.6, margin: '6px 4px', color: fg }}>Searching…</div>}
+      {results.map(r => (
+        <button key={r.id} onClick={() => pick(r.title, r.artist)} style={{
+          ...btn, display: 'block', width: '100%', textAlign: 'left', background: rowBg, color: fg,
+          marginTop: 6, border, padding: '6px 12px', minHeight: 48,
+        }}>
+          <div style={{ fontSize: 15 }}>{r.title}</div>
+          <div style={{ fontSize: 12, fontWeight: 600, opacity: 0.65 }}>{r.artist}</div>
+        </button>
+      ))}
+      {q.trim().length >= 2 && !loading && (
+        <button onClick={() => pick(q.trim(), '')} style={{
+          ...btn, display: 'block', width: '100%', textAlign: 'left', background: 'transparent', color: fg,
+          marginTop: 6, border: '1px dashed rgba(127,127,127,.6)', padding: '6px 12px', minHeight: 44, fontSize: 14,
+        }}>Use "{q.trim()}" as typed</button>
+      )}
+    </div>
+  );
+}
+
+// Host, advanced setup: add songs to the room's list (lobby or swap time).
+export function BingoPoolEditor({ room }) {
+  const { theme, songs } = useBingo(room);
+  const added = songs.filter(s => s.custom);
+  const onCards = new Set(room.players.flatMap(p => p.card || []));
+  return (
+    <div style={{ background: 'rgba(0,0,0,.2)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 14, padding: 12, margin: '12px 0', textAlign: 'left' }}>
+      <div style={{ fontFamily: T.fontDisplay, fontSize: 18, color: T.cream }}>Add songs to the list</div>
+      <div style={{ fontSize: 13, color: T.muted, margin: '2px 0 8px' }}>
+        {songs.length} songs on the {theme.label} list{added.length ? `, ${added.length} added by you and the players` : ''}. Added songs can go on cards and get detected.
+      </div>
+      <SongSearch theme={theme} dark placeholder="Search a song to add" onPick={(title, artist) => socket.emit('host:bingo_add_song', { title, artist })} />
+      {added.length > 0 && (
+        <div style={{ marginTop: 10 }}>
+          {added.map(s => (
+            <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderTop: '1px solid rgba(255,255,255,.08)' }}>
+              <div style={{ flex: 1, minWidth: 0, color: T.cream, fontSize: 14 }}>
+                <b>{s.title}</b> <span style={{ color: T.muted }}>· {s.artist}{s.addedBy === 'player' ? ' · a player' : ''}</span>
+              </div>
+              {!onCards.has(s.id) && (
+                <button onClick={() => socket.emit('host:bingo_remove_song', { songId: s.id })} aria-label={`Remove ${s.title}`}
+                  style={{ ...btn, minHeight: 36, padding: '0 10px', fontSize: 13, background: 'transparent', color: T.muted, border: '1px solid rgba(255,255,255,.2)' }}>
+                  Remove
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } finally { document.body.removeChild(ta); }
+  return Promise.resolve();
+}
+
+// Host, advanced setup: cards are locked; build the playlist, then start.
+export function BingoPlaylistPrep({ room }) {
+  const { songsById } = useBingo(room);
+  const [copied, setCopied] = useState(false);
+  const counts = new Map();
+  room.players.forEach(p => (p.card || []).forEach((id, i) => {
+    if (i === CENTER) return;
+    counts.set(id, (counts.get(id) || 0) + 1);
+  }));
+  const list = [...counts.entries()]
+    .map(([id, n]) => ({ song: songsById.get(id), n }))
+    .filter(x => x.song)
+    .sort((a, b) => b.n - a.n || a.song.title.localeCompare(b.song.title));
+  const text = list.map(x => `${x.song.title} — ${x.song.artist}`).join('\n');
+  return (
+    <div style={{ background: 'rgba(0,0,0,.2)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 14, padding: 12, margin: '12px 0', textAlign: 'left' }}>
+      <div style={{ fontFamily: T.fontDisplay, fontSize: 20, color: T.cream }}>Set up your playlist</div>
+      <div style={{ fontSize: 14, color: T.creamDim, margin: '4px 0 10px', lineHeight: 1.4 }}>
+        Cards are locked. These {list.length} songs are on at least one card. Put them in your playlist (Spotify, Apple Music,
+        whatever you're playing from), then start the music. Songs on more cards are listed first. Other songs won't hurt; they just can't daub.
+      </div>
+      <button onClick={() => copyText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); })}
+        style={{ ...btn, width: '100%', background: 'rgba(255,255,255,.1)', color: T.cream, border: '1px solid rgba(255,255,255,.25)', marginBottom: 8 }}>
+        {copied ? '✓ Copied' : 'Copy the song list'}
+      </button>
+      <div style={{ maxHeight: 280, overflowY: 'auto', borderRadius: 10, background: 'rgba(0,0,0,.2)', padding: '4px 10px' }}>
+        {list.map(({ song, n }) => (
+          <div key={song.id} style={{ display: 'flex', gap: 8, padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,.06)', fontSize: 14 }}>
+            <div style={{ flex: 1, minWidth: 0, color: T.cream }}>
+              <b>{song.title}</b> <span style={{ color: T.muted }}>· {song.artist}{song.custom ? ' · added' : ''}</span>
+            </div>
+            <div style={{ color: T.goldBright, fontWeight: 800, whiteSpace: 'nowrap' }}>{n} card{n === 1 ? '' : 's'}</div>
+          </div>
+        ))}
+      </div>
+      <button onClick={() => socket.emit('host:force_start')}
+        style={{ ...btn, width: '100%', marginTop: 12, background: T.gold, color: T.ink, boxShadow: T.shadowGold }}>
+        ▶ Start the music
+      </button>
+    </div>
+  );
+}
+
 function Banner({ color, children }) {
   return (
     <div style={{
@@ -238,13 +381,21 @@ export function BingoCardPanel({ room, me }) {
     banner = (
       <Banner color={c.frame}>
         <div style={{ fontFamily: T.fontDisplay, fontSize: 20 }}>Swap time · {fmtClock(swapLeft)}</div>
-        <div style={{ fontSize: 14, marginTop: 2 }}>Tap any song you don't like and trade it for another.</div>
-        {!me.confirmed || room.phase === 'playing' ? (
-          <button onClick={() => socket.emit('player:bingo_ready')}
-            style={{ ...btn, marginTop: 8, background: c.paper, color: c.frame, minHeight: 44, fontSize: 15 }}>
-            I'm happy with my card
+        <div style={{ fontSize: 14, marginTop: 2 }}>
+          {room.bingoCustom ? 'Tap any song to trade it, or search for any song you want.' : "Tap any song you don't like and trade it for another."}
+        </div>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginTop: 8 }}>
+          <button onClick={() => socket.emit('player:bingo_new_card')}
+            style={{ ...btn, background: 'transparent', color: c.paper, border: `2px solid ${c.paper}`, minHeight: 44, fontSize: 15 }}>
+            🎲 New card
           </button>
-        ) : null}
+          {!me.confirmed || room.phase === 'playing' ? (
+            <button onClick={() => socket.emit('player:bingo_ready')}
+              style={{ ...btn, background: c.paper, color: c.frame, minHeight: 44, fontSize: 15 }}>
+              I'm happy with my card
+            </button>
+          ) : null}
+        </div>
       </Banner>
     );
   } else if (room.phase === 'picking') {
@@ -252,7 +403,9 @@ export function BingoCardPanel({ room, me }) {
       <Banner color="#2E7D4F">
         <div style={{ fontFamily: T.fontDisplay, fontSize: 19 }}>Card locked in!</div>
         <div style={{ fontSize: 14 }}>
-          {room.bingoSwapEndsAt ? `The music starts in ${fmtClock(room.bingoSwapEndsAt - now)}, or sooner if everyone's ready.` : 'Waiting for the music to start.'}
+          {room.bingoCurating ? 'The host is setting up the playlist. The music starts soon.'
+            : room.bingoCustom ? 'Waiting for everyone to finish their cards.'
+            : room.bingoSwapEndsAt ? `The music starts in ${fmtClock(room.bingoSwapEndsAt - now)}, or sooner if everyone's ready.` : 'Waiting for the music to start.'}
         </div>
       </Banner>
     );
@@ -295,6 +448,7 @@ export function BingoCardPanel({ room, me }) {
       {swapIndex != null && (
         <SwapSheet theme={theme} card={me.card} index={swapIndex} songs={songs} songsById={songsById} called={called}
           onPick={(songId) => { socket.emit('player:bingo_swap', { index: swapIndex, songId }); setSwapIndex(null); }}
+          onCustom={room.bingoCustom ? (title, artist) => { socket.emit('player:bingo_custom_square', { index: swapIndex, title, artist }); setSwapIndex(null); } : null}
           onClose={() => setSwapIndex(null)} />
       )}
       {info != null && (
@@ -332,7 +486,20 @@ export function BingoSwapScreen({ room, playerId, isHost }) {
       <div style={{ textAlign: 'center', color: T.muted, fontSize: 14, marginTop: 10 }}>
         {ready} of {room.players.length} player{room.players.length === 1 ? '' : 's'} ready
       </div>
-      {isHost && (
+      {isHost && room.bingoCustom && room.bingoCurating && <BingoPlaylistPrep room={room} />}
+      {isHost && room.bingoCustom && !room.bingoCurating && (
+        <>
+          <button onClick={() => socket.emit('host:bingo_lock_cards')}
+            style={{ ...btn, width: '100%', marginTop: 12, background: T.gold, color: T.ink, boxShadow: T.shadowGold }}>
+            Lock the cards & set up the playlist
+          </button>
+          <div style={{ textAlign: 'center', fontSize: 13, color: T.muted, marginTop: 6 }}>
+            Cards lock by themselves when swap time ends or everyone's ready.
+          </div>
+          <BingoPoolEditor room={room} />
+        </>
+      )}
+      {isHost && !room.bingoCustom && (
         <button onClick={() => socket.emit('host:force_start')}
           style={{ ...btn, width: '100%', marginTop: 12, background: T.gold, color: T.ink, boxShadow: T.shadowGold }}>
           ▶ Start the music now (ends swap time)
