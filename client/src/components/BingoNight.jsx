@@ -205,6 +205,11 @@ function InfoSheet({ theme, song, called, onClose, byArtist }) {
         <div style={{ padding: 6, fontSize: 16 }}>
           <div style={{ fontWeight: 800, fontSize: 18 }}>{song.title}</div>
           <div style={{ opacity: 0.7, marginTop: 2 }}>{byArtist ? `Any song by ${song.title} counts, featured spots too.` : `Any version counts, like ${song.artist}'s.`}</div>
+          {song.fact && (
+            <div style={{ marginTop: 10, padding: '8px 10px', borderRadius: 10, background: 'rgba(0,0,0,.06)', fontSize: 15, lineHeight: 1.35 }}>
+              <span style={{ fontWeight: 800 }}>Did you know? </span>{song.fact}
+            </div>
+          )}
           <div style={{ marginTop: 10, fontWeight: 800, color: theme.card.frame }}>
             {called.has(song.id) ? '✓ Called — daubed' : 'Not called yet'}
           </div>
@@ -388,6 +393,11 @@ function NowPlaying({ room, onShowAll }) {
       {now && (
         <div style={{ fontSize: 13, marginTop: 4, fontWeight: 800, opacity: 0.95 }}>
           {hits.length ? `✓ Daubs ${hits.map(h => h.short || h.title).join(' + ')}` : `Not on the cards${byArtist ? ' (artist not listed)' : ''}`}
+        </div>
+      )}
+      {room.phase !== 'ended' && hits.find(h => h.fact) && (
+        <div style={{ fontSize: 13, marginTop: 6, lineHeight: 1.35, opacity: 0.95 }}>
+          <span style={{ fontWeight: 800 }}>Did you know? </span>{hits.find(h => h.fact).fact}
         </div>
       )}
       {played.length > 0 && (
