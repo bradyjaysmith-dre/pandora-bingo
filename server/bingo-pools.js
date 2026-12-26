@@ -184,63 +184,37 @@ const EIGHTIES = [
 ];
 
 // Road Trip — added 2026-12-26 for Dre's SLC → Las Vegas drive with his kids
-// (20–23: Billie Eilish, Sabrina Carpenter, 2010s pop, artier picks). Road and
-// driving songs, car sing-alongs, Las Vegas and Utah-band nods, and their picks.
-// Keep this in step with the trip's playlist: only listed titles can daub.
-const ROADTRIP = [
-  { id: 'lifehighway', title: 'Life Is a Highway', artist: 'Rascal Flatts' },
-  { id: 'ontheroad',   title: 'On the Road Again', artist: 'Willie Nelson' },
-  { id: 'route66',     title: 'Route 66', artist: 'Chuck Berry', aliases: ['get your kicks on route 66'] },
-  { id: 'vivavegas',   title: 'Viva Las Vegas', artist: 'Elvis Presley' },
-  { id: 'fastcar',     title: 'Fast Car', artist: 'Tracy Chapman' },
-  { id: 'countryroads',title: 'Take Me Home, Country Roads', short: 'Country Roads', artist: 'John Denver', aliases: ['country roads'] },
-  { id: 'dontstopbel', title: "Don't Stop Believin'", artist: 'Journey', aliases: ['dont stop believing'] },
-  { id: 'ownway',      title: 'Go Your Own Way', artist: 'Fleetwood Mac' },
-  { id: 'holidayroad', title: 'Holiday Road', artist: 'Lindsey Buckingham' },
-  { id: 'bluesky',     title: 'Mr. Blue Sky', artist: 'Electric Light Orchestra' },
-  { id: '500miles',    title: "I'm Gonna Be (500 Miles)", short: '500 Miles', artist: 'The Proclaimers', aliases: ['500 miles', 'im gonna be 500 miles'] },
-  { id: 'oldtown',     title: 'Old Town Road', artist: 'Lil Nas X' },
-  { id: 'africa',      title: 'Africa', artist: 'Toto' },
-  { id: 'bohemian',    title: 'Bohemian Rhapsody', artist: 'Queen' },
-  { id: 'brightside',  title: 'Mr. Brightside', artist: 'The Killers' },
-  { id: 'thunder',     title: 'Thunder', artist: 'Imagine Dragons' },
-  { id: 'everybodytalks', title: 'Everybody Talks', artist: 'Neon Trees' },
-  { id: 'dancingqueen',title: 'Dancing Queen', artist: 'ABBA' },
-  { id: 'happy',       title: 'Happy', artist: 'Pharrell Williams' },
-  { id: 'cantstop',    title: "Can't Stop the Feeling!", artist: 'Justin Timberlake' },
-  { id: 'shutupdance', title: 'Shut Up and Dance', artist: 'Walk the Moon' },
-  { id: 'bestday',     title: 'Best Day of My Life', artist: 'American Authors' },
-  { id: 'riptide',     title: 'Riptide', artist: 'Vance Joy' },
-  { id: 'wakemeup',    title: 'Wake Me Up', artist: 'Avicii' },
-  { id: 'sunflower',   title: 'Sunflower', artist: 'Post Malone & Swae Lee' },
-  // The kids' picks
-  { id: 'birdsfeather',title: 'BIRDS OF A FEATHER', short: 'Birds of a Feather', artist: 'Billie Eilish' },
-  { id: 'badguy',      title: 'bad guy', short: 'Bad Guy', artist: 'Billie Eilish' },
-  { id: 'happierthan', title: 'Happier Than Ever', artist: 'Billie Eilish' },
-  { id: 'espresso',    title: 'Espresso', artist: 'Sabrina Carpenter' },
-  { id: 'pleasex3',    title: 'Please Please Please', artist: 'Sabrina Carpenter' },
-  { id: 'feather',     title: 'Feather', artist: 'Sabrina Carpenter' },
-  { id: 'callmemaybe', title: 'Call Me Maybe', artist: 'Carly Rae Jepsen' },
-  { id: 'teenagedream',title: 'Teenage Dream', artist: 'Katy Perry' },
-  { id: 'style',       title: 'Style', artist: 'Taylor Swift' },
-  { id: 'uptownfunk',  title: 'Uptown Funk', artist: 'Mark Ronson ft. Bruno Mars' },
-  { id: 'royals',      title: 'Royals', artist: 'Lorde' },
-  { id: 'dancingown',  title: 'Dancing On My Own', artist: 'Robyn' },
-  { id: 'midnightcity',title: 'Midnight City', artist: 'M83' },
-  { id: 'getlucky',    title: 'Get Lucky', artist: 'Daft Punk ft. Pharrell Williams' },
-  { id: 'heatwaves',   title: 'Heat Waves', artist: 'Glass Animals' },
-  { id: 'lessiknow',   title: 'The Less I Know the Better', short: 'The Less I Know', artist: 'Tame Impala' },
-  { id: 'motionsick',  title: 'Motion Sickness', artist: 'Phoebe Bridgers' },
-  { id: 'pinkwhite',   title: 'Pink + White', artist: 'Frank Ocean', aliases: ['pink and white'] },
-  { id: 'goodluckbabe',title: 'Good Luck, Babe!', artist: 'Chappell Roan' },
-  { id: 'pinkpony',    title: 'Pink Pony Club', artist: 'Chappell Roan' },
+// (20–23: Billie Eilish, Sabrina Carpenter, 2010s pop, artier picks).
+// An ARTIST theme (matchBy: 'artist'): each square is an artist, and any song
+// by that artist daubs it (featured artists count too). `title` is the
+// artist's name so the card, lists and manual marking work unchanged.
+const ROADTRIP_ARTISTS = [
+  'Rascal Flatts', 'Willie Nelson', 'Chuck Berry', 'Elvis Presley', 'Tracy Chapman',
+  'John Denver', 'Journey', 'Fleetwood Mac', 'Tom Petty', 'Electric Light Orchestra',
+  'The Proclaimers', 'Lil Nas X', 'Toto', 'Queen', 'The Killers',
+  'Imagine Dragons', 'Neon Trees', 'ABBA', 'Pharrell Williams', 'Justin Timberlake',
+  'Walk the Moon', 'American Authors', 'Vance Joy', 'Avicii', 'Post Malone',
+  'Billie Eilish', 'Sabrina Carpenter', 'Carly Rae Jepsen', 'Katy Perry', 'Taylor Swift',
+  'Bruno Mars', 'Lorde', 'Robyn', 'M83', 'Daft Punk',
+  'Glass Animals', 'Tame Impala', 'Phoebe Bridgers', 'Frank Ocean', 'Chappell Roan',
+  'Olivia Rodrigo', 'Lady Gaga', 'Harry Styles', 'Dua Lipa', 'The Weeknd',
 ];
+const ARTIST_ALIASES_RT = {
+  'Electric Light Orchestra': ['ELO'],
+  'Pharrell Williams': ['Pharrell'],
+  'Tom Petty': ['Tom Petty and the Heartbreakers', 'Tom Petty & The Heartbreakers'],
+  'Elvis Presley': ['Elvis'],
+};
+const artistId = (name) => 'a-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '');
+const ROADTRIP = ROADTRIP_ARTISTS.map(name => ({
+  id: artistId(name), title: name, artist: name, artistAliases: ARTIST_ALIASES_RT[name] || [],
+}));
 
 const THEMES = {
   classic:   { id: 'classic',   label: 'Classic Party Hits', songs: CLASSIC },
   christmas: { id: 'christmas', label: 'Christmas',          songs: CHRISTMAS },
   eighties:  { id: 'eighties',  label: '80s Night',          songs: EIGHTIES },
-  roadtrip:  { id: 'roadtrip',  label: 'Road Trip',          songs: ROADTRIP },
+  roadtrip:  { id: 'roadtrip',  label: 'Road Trip',          songs: ROADTRIP, matchBy: 'artist' },
 };
 const DEFAULT_THEME = 'classic';
 
@@ -320,9 +294,14 @@ function resolveTheme(themeId) {
 
 // The songs a client needs to draw cards and the host's mark list.
 function getSongs(themeId) {
-  return THEMES[resolveTheme(themeId)].songs.map(({ id, title, short, artist }) => ({
-    id, title, short: short || title, artist,
+  return THEMES[resolveTheme(themeId)].songs.map(({ id, title, short, artist, artistAliases }) => ({
+    id, title, short: short || title, artist, ...(artistAliases && artistAliases.length ? { artistAliases } : {}),
   }));
+}
+
+// 'title' (any version of a listed song daubs) or 'artist' (any song by a listed artist daubs).
+function matchBy(themeId) {
+  return THEMES[resolveTheme(themeId)].matchBy || 'title';
 }
 
 function listThemes() {
@@ -375,4 +354,4 @@ function matchInSongs(songs, title) {
   return bestScore >= FUZZY_MIN_SCORE ? best : null;
 }
 
-module.exports = { FREE, DEFAULT_THEME, resolveTheme, getSongs, listThemes, matchSong, matchInSongs, normTitle };
+module.exports = { FREE, DEFAULT_THEME, resolveTheme, getSongs, listThemes, matchBy, matchSong, matchInSongs, normTitle };

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import socket from '../socket.js';
 import { GAME_MODES } from '../gameModeInfo.js';
 import { C, SKINS, getTheme, setTheme } from '../theme.js';
-import { BINGO_THEME_LIST } from '../bingo/themes.jsx';
+import { BINGO_THEME_LIST, getBingoTheme } from '../bingo/themes.jsx';
 
 const GENRES = ['Pop', 'Hip-Hop', 'Rock', 'R&B', 'Country', 'Electronic'];
 
@@ -376,7 +376,9 @@ export default function HomeScreen({ spotifyConnected, spotifyAccessToken, onLea
               {BINGO_THEME_LIST.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
             <div style={{ fontSize: 11, color: C.muted, lineHeight: 1.5 }}>
-              Sets the songs on the cards and the look of the card. Play songs from that list: any artist's version counts.
+              {getBingoTheme(bingoTheme).byArtist
+                ? 'Sets the artists on the cards and the look of the card. Any song by a listed artist daubs their square.'
+                : "Sets the songs on the cards and the look of the card. Play songs from that list: any artist's version counts."}
               No time limit; you end the game when you're ready.
             </div>
             <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 10, cursor: 'pointer' }}>

@@ -149,7 +149,9 @@ app.post('/api/audd/identify', async (req, res) => {
       // Is the title on this Bingo Night room's theme list?
       const room = roomCode ? game.getRoom(roomCode) : null;
       const isBingo = !!(room && room.gameMode === 'bingo');
-      const listSong = (result && isBingo) ? game.matchBingoSong(room, result.title) : null;
+      const listSong = (result && isBingo)
+        ? (game.matchBingoSong(room, result.title, result.artist) || game.matchBingoSong(room, result.title, result.rawArtist))
+        : null;
 
       // Apple Music confidence gate (see AUDD_REQUIRE_APPLE_MUSIC above).
       // Bingo Night exception: only the title counts there, and it has to be on
