@@ -566,3 +566,11 @@ From Dre and Chad's phone test of advanced setup. On `feature/bingo-now-playing-
 - **Road Trip is now 45 artists**: the artists from the song list (Billie Eilish, Sabrina Carpenter, Chappell Roan, Tame Impala, Phoebe Bridgers, Frank Ocean, The Killers, Queen, Toto...) plus Tom Petty, Olivia Rodrigo, Lady Gaga, Harry Styles, Dua Lipa, The Weeknd. Aliases: ELO, Pharrell, Tom Petty and the Heartbreakers, Elvis.
 - **Verified:** client build green; matcher test passes; scripted socket tests against the real server (AudD stubbed): artist room (add artist + dedupe, gate bypass for an added artist, featured artist, one song → two squares, unlisted artist still in the played list, same artist twice, partial un-mark, hand-marking an artist) all pass; advanced flow on a song theme (Christmas) still passes, run twice.
 - **NOT verified:** on real phones (close and reopen the app first).
+
+### 2026-12-26 — Auto-reload when a new version is deployed (Dre)
+
+PR #13 merged. Fixes the "phones run the old app after a deploy" problem from the advanced-setup phone test. On `feature/version-reload`.
+- Each production build gets an id (`client/vite.config.js`): baked into the client as `__BUILD_ID__` and written to `client/dist/version.json`. The server reads it at startup and reports it in `/api/config` (now `no-store`) and on every socket connection (`server:version`).
+- `client/src/hooks/useVersionCheck.js`: on a mismatch (socket connect/reconnect, or the app coming back to the foreground) it reloads straight away on the home screen or in the lobby (the saved session rejoins); anywhere else it shows a "New version of the app — Reload" banner (host in an AudD game is told to tap Start listening again), and reloads by itself once back on home/lobby. One automatic reload per build, so a stubborn cache can't loop. Off in dev.
+- **Verified:** build green; end-to-end in headless Chrome: page loaded on build A, server rebuilt and restarted on build B, page reloaded itself onto B within seconds (new script file, old page's marker gone).
+- **NOT verified:** the mid-game banner path, and on real phones. Phones still running a pre-this-PR build need one last manual close + reopen; from then on it's automatic.
