@@ -24,7 +24,10 @@ const CASES = [
   ['christmas', 'Christmas', null],
   // 80s
   ['eighties', 'Take on Me', 'any'],
-  ['eighties', 'Summer Of \'69', null],
+  ['eighties', 'Summer Of \'69', 'summer69'],
+  ['christmas', 'Mele Kalikimaka (Merry Christmas)', 'mele'],
+  ['christmas', 'This Christmas', 'thisxmas'],
+  ['eighties', 'TRUE', 'true'],
 ];
 
 let fail = 0;

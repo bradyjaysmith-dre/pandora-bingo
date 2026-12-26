@@ -125,7 +125,7 @@ See feature spec below. Manual/copy-paste only for v1 — no new external API in
 
 ---
 
-### Session 8 — Recognition logging & gameplay analysis 🟡 (step 1 quick wins built 2026-12-26, PR open; steps 2–4 not started)
+### Session 8 — Recognition logging & gameplay analysis 🟡 (step 1 merged 2026-12-26 (PR #7); step 2 logging + list additions built, PR open; step 3 next)
 **Why:** at the 2026-12-25 Christmas/80s Bingo Night, many songs seemed "unrecognized" and we couldn't tell whether AudD didn't know the song, background noise spoiled the clip, or the app broke. **Full plan: `LOGGING_PLAN_pandora-bingo.md`** (read it before starting).
 
 **What tonight's logs already showed (267 AudD calls):** 79 used (30%); **143 (54%) heard correctly, then dropped by our own Apple Music gate** (Band Aid, Blue Christmas, Happy Xmas and Joy to the World are on the Christmas list and were lost this way; the drops also wasted ~140 calls on retries); 45 (17%) real AudD misses. Also: many songs heard fine but not on the theme's list (playlist and card list don't line up); a matcher bug ("Snow Man" vs "Snowman"); the theme isn't logged on "Play again".
@@ -510,3 +510,15 @@ Built step 1 of `LOGGING_PLAN_pandora-bingo.md` on `feature/game-analytics-plan`
 - **Verified:** new `scripts/test-bingo-matcher.js` (last night's real AudD titles, incl. 8 off-list titles that must NOT daub, plus every list title matching itself): all pass. Scripted smoke test booting the real server with AudD stubbed: on-list bingo title without Apple data passes; off-list bingo title, standard-mode room and missing room code stay gated; reset log shows the new theme. No client changes.
 - **NOT verified:** a real game night with a phone and real AudD.
 - **Next:** Dre merges when ready (deploy between game nights), then test at a party; then step 2 (logging).
+
+### 2026-12-26 — Session 8 step 2: recognition + gameplay logging, list additions (Dre)
+
+PR #7 (step 1) merged and deployed. Step 2 built on `feature/recognition-logging`.
+- **`server/eventLog.js`**: append-only JSON Lines, one file per UTC day at `<volume>/logs/YYYY-MM-DD.jsonl` (`server/logs/` locally, gitignored). Kept 90 days, capped at 50 MB. Players appear only as a 10-char hash salted daily; no names, IPs, user agents, device labels or audio.
+- **Per-clip `recognition` records** (`/api/audd/identify`): room, game (`CODE#n`, bumps on Play again), mode, theme, phone clip measurements (kind, clipMs, rms, peak, clipPct), bytes, AudD status / error code / message / HTTP status / latency, the full match (even when gated), gated, on/off-list, outcome (`matched-on-list` / `matched-off-list` / `matched` / `gated` / `no-match` / `error` / `timeout` / `capped`). `server/audd.js` now tells "no match" from AudD errors and network failures, and times out after 20 s (there was no timeout before).
+- **Skipped silent clips**: the phone POSTs `/api/audd/skipped` (numbers only), so stalls and quiet rooms can be told apart.
+- **Gameplay events**: room_created, room_reset (with theme), player_joined / rejoined / left / disconnected, picking_started, game_started (trigger + pick-phase seconds), square_swapped, song_called (source audd / manual / spotify, on/off-list), host_unmark, bingo (place, minute, songs called), game_ended (reason, minutes, on-list count, bingos, players), feedback_sent (no text).
+- **Song lists**: Christmas + This Christmas, Christmas Time Is Here, Fairytale of New York, Driving Home for Christmas, Mele Kalikimaka, Hard Candy Christmas; 80s + Summer of '69, Dancing in the Dark, How Will I Know, True. Both pools go 45 → 51 / 49 (slightly fewer daubs per song on each card).
+- **Verified:** client `npm run build` green; `scripts/test-bingo-matcher.js` all pass (updated for the new songs); a scripted full game against the real server with AudD stubbed and the data dir in a scratch folder: every event type above written with the expected fields, and a grep for the test player names in the log found 0.
+- **NOT verified:** real phone (the clip measurements come from the phone's analyser), real AudD error codes, the log on the Railway volume.
+- **Next:** step 3, `scripts/analyze-night.js` + the `ADMIN_TOKEN` download route (needs Dre's OK for the Railway variable).

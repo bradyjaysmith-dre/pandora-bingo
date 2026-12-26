@@ -115,6 +115,13 @@ const CHRISTMAS = [
   { id: 'santatell',   title: 'Santa Tell Me', artist: 'Ariana Grande' },
   { id: 'stepinto',    title: 'Step Into Christmas', artist: 'Elton John' },
   { id: 'pleasecome',  title: 'Please Come Home for Christmas', artist: 'Eagles' },
+  // Added 2026-12-26: heard repeatedly at the 2026-12-25 game night but not on the list.
+  { id: 'thisxmas',    title: 'This Christmas', artist: 'Donny Hathaway' },
+  { id: 'xmastimehere',title: 'Christmas Time Is Here', artist: 'Vince Guaraldi Trio' },
+  { id: 'fairytale',   title: 'Fairytale of New York', artist: 'The Pogues' },
+  { id: 'drivinghome', title: 'Driving Home for Christmas', artist: 'Chris Rea' },
+  { id: 'mele',        title: 'Mele Kalikimaka', artist: 'Bing Crosby', aliases: ['mele kalikimaka merry christmas'] },
+  { id: 'hardcandy',   title: 'Hard Candy Christmas', artist: 'Dolly Parton' },
 ];
 
 const EIGHTIES = [
@@ -169,6 +176,11 @@ const EIGHTIES = [
     aliases: ['i wanna dance with somebody who loves me', 'i want to dance with somebody'] },
   { id: 'likeprayer', title: 'Like a Prayer', artist: 'Madonna' },
   { id: 'downunder',  title: 'Down Under', artist: 'Men at Work' },
+  // Added 2026-12-26: heard at the 2026-12-25 game night but not on the list.
+  { id: 'summer69',   title: "Summer of '69", artist: 'Bryan Adams', aliases: ['summer of 69'] },
+  { id: 'dancingdark',title: 'Dancing in the Dark', artist: 'Bruce Springsteen' },
+  { id: 'howwill',    title: 'How Will I Know', artist: 'Whitney Houston' },
+  { id: 'true',       title: 'True', artist: 'Spandau Ballet' },
 ];
 
 const THEMES = {

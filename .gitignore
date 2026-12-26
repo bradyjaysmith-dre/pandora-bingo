@@ -37,3 +37,6 @@ Thumbs.db
 
 # Local scratch docs/screenshots - not shared
 docs/
+
+# Local recognition/gameplay logs (server/eventLog.js)
+server/logs/

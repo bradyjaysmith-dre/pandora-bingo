@@ -14,6 +14,7 @@ const lb = require('./leaderboard');
 const feedback = require('./feedback');
 const { getDynamicPool } = require('./dynamic-songs');
 const bingoPools = require('./bingo-pools');
+const eventLog = require('./eventLog');
 
 const app = express();
 const PORT = process.env.PORT || 3009;
@@ -105,8 +106,21 @@ app.get('/api/config', (req, res) => {
 // Accepts a raw audio blob (WebM/Opus from the host's MediaRecorder),
 // forwards it to AudD, and returns { title, artist } or { result: null }.
 // The API key never leaves the server.
+// The host phone adds its own clip measurements as query fields, for the log:
+// kind (normal/retry/wake), clipMs, rms, peak, clipPct.
+function clipFields(q) {
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+  const kinds = ['normal', 'retry', 'wake'];
+  return {
+    kind: kinds.includes(q.kind) ? q.kind : null,
+    clipMs: num(q.clipMs), rms: num(q.rms), peak: num(q.peak), clipPct: num(q.clipPct),
+  };
+}
+
 app.post('/api/audd/identify', async (req, res) => {
   const roomCode = (req.query.room || '').toString().toUpperCase() || null;
+  const clip = clipFields(req.query);
+  const roomInfo = () => (roomCode && game.getRoom(roomCode)) ? eventLog.roomFields(game.getRoom(roomCode)) : { room: roomCode };
 
   // Durable monthly budget guard: refuse once the cap is hit so a forgotten
   // room can't run up the AudD bill. The client treats `capped` as a signal to
@@ -114,6 +128,7 @@ app.post('/api/audd/identify', async (req, res) => {
   if (!auddUsage.allowed()) {
     const st = auddUsage.status();
     console.warn(`[audd] monthly limit reached (${st.monthCount}/${st.limit}) — refusing room ${roomCode || '?'}`);
+    eventLog.log('recognition', { ...roomInfo(), ...clip, outcome: 'capped' });
     return res.json({ capped: true, result: null });
   }
 
@@ -123,35 +138,86 @@ app.post('/api/audd/identify', async (req, res) => {
     try {
       const audioBuffer = Buffer.concat(chunks);
       if (!audioBuffer.length) return res.status(400).json({ error: 'Empty audio body' });
-      const result = await audd.identify(audioBuffer);
+      const info = await audd.identifyDetailed(audioBuffer);
+      const result = info.result;
       const st = auddUsage.record(roomCode, !!result);
       const who = result
         ? `${result.artist}${result.rawArtist && result.rawArtist !== result.artist ? ` (raw:${result.rawArtist})` : ''} — ${result.title}`
-        : 'none';
+        : info.status === 'no-match' ? 'none' : `${info.status}${info.errorCode ? ` ${info.errorCode}` : ''}`;
       const apple = result ? (result.hasAppleMusic ? 'yes' : 'no') : '-';
-      console.log(`[audd] room ${roomCode || '?'} call ${st.monthCount}/${st.limit} (day ${st.dayCount}) matched=${who} apple=${apple}`);
+      console.log(`[audd] room ${roomCode || '?'} call ${st.monthCount}/${st.limit} (day ${st.dayCount}) matched=${who} apple=${apple} ${info.latencyMs}ms`);
+
+      // Is the title on this Bingo Night room's theme list?
+      const room = roomCode ? game.getRoom(roomCode) : null;
+      const isBingo = !!(room && room.gameMode === 'bingo');
+      const listSong = (result && isBingo) ? bingoPools.matchSong(room.bingoTheme, result.title) : null;
 
       // Apple Music confidence gate (see AUDD_REQUIRE_APPLE_MUSIC above).
       // Bingo Night exception: only the title counts there, and it has to be on
       // the theme's curated list, so an on-list title is trusted without Apple
       // Music data. (Many classic holiday recordings come back with none:
       // 143 correct matches were dropped this way on 2026-12-25.)
+      let gated = false;
       if (result && AUDD_REQUIRE_APPLE_MUSIC && !result.hasAppleMusic) {
-        const room = roomCode ? game.getRoom(roomCode) : null;
-        const onList = room && room.gameMode === 'bingo' && bingoPools.matchSong(room.bingoTheme, result.title);
-        if (!onList) {
+        if (listSong) {
+          console.log(`[audd] room ${roomCode || '?'} gate bypassed (on ${room.bingoTheme} list as ${listSong.id}): ${who}`);
+        } else {
+          gated = true;
           console.log(`[audd] room ${roomCode || '?'} GATED (no Apple Music): ${who}`);
-          return res.json({ result: null, gated: true });
         }
-        console.log(`[audd] room ${roomCode || '?'} gate bypassed (on ${room.bingoTheme} list as ${onList.id}): ${who}`);
       }
 
+      let outcome;
+      if (!result) outcome = info.status; // no-match / error / timeout
+      else if (gated) outcome = 'gated';
+      else if (!isBingo) outcome = 'matched';
+      else outcome = listSong ? 'matched-on-list' : 'matched-off-list';
+
+      eventLog.log('recognition', {
+        ...(room ? eventLog.roomFields(room) : { room: roomCode }),
+        ...clip,
+        bytes: audioBuffer.length,
+        mime: (req.headers['content-type'] || '').slice(0, 40) || null,
+        auddStatus: info.status,
+        auddErrorCode: info.errorCode ?? null,
+        auddErrorMessage: info.errorMessage ?? null,
+        httpStatus: info.httpStatus ?? null,
+        latencyMs: info.latencyMs,
+        title: result ? result.title : null,
+        artist: result ? result.artist : null,
+        rawArtist: result ? result.rawArtist : null,
+        hasAppleMusic: result ? result.hasAppleMusic : null,
+        timecode: result && result.timecode != null ? result.timecode : null,
+        length: result && result.length != null ? result.length : null,
+        gated,
+        poolMatch: isBingo && result ? (listSong ? 'on-list' : 'off-list') : 'n/a',
+        songId: listSong ? listSong.id : null,
+        outcome,
+        monthCount: st.monthCount,
+      });
+
+      if (gated) return res.json({ result: null, gated: true });
       res.json({ result }); // result is { title, artist, rawArtist, hasAppleMusic, timecode?, length?, ids? } or null
     } catch (err) {
       console.error('AudD identify error:', err.message);
+      eventLog.log('recognition', { ...roomInfo(), ...clip, outcome: 'server-error', errorMessage: String(err.message).slice(0, 200) });
       res.status(500).json({ error: err.message });
     }
   });
+});
+
+// The host phone reports clips it did NOT send (too quiet), so a quiet room
+// and a stalled detection loop can be told apart in the log.
+app.post('/api/audd/skipped', (req, res) => {
+  const roomCode = (req.query.room || '').toString().toUpperCase() || null;
+  const room = roomCode ? game.getRoom(roomCode) : null;
+  eventLog.log('recognition', {
+    ...(room ? eventLog.roomFields(room) : { room: roomCode }),
+    ...clipFields(req.query),
+    skippedSilent: true,
+    outcome: 'skipped-silent',
+  });
+  res.json({ ok: true });
 });
 
 app.get('/api/leaderboard', (req, res) => {
@@ -169,6 +235,8 @@ app.post('/api/feedback', (req, res) => {
     message: message.trim().slice(0, 2000),
     playerName, roomCode, gameMode, phase, isHost, userAgent, url,
   });
+  // Only the fact of a report goes to the event log; the text stays in feedback.json.
+  eventLog.log('feedback_sent', { room: roomCode || null, mode: gameMode || null, phase: phase || null, isHost: !!isHost });
   res.json({ ok: true });
 });
 
@@ -338,6 +406,7 @@ io.on('connection', (socket) => {
     socket.emit('room:rejoined', { room: result.room, playerId });
     io.to(roomCode).emit('lobby:updated', { room: result.room });
     console.log('Rejoined:', playerId, 'room:', roomCode, 'phase:', result.room.phase);
+    eventLog.log('player_rejoined', { ...eventLog.roomFields(result.room), player: eventLog.playerTag(playerId), phase: result.room.phase, players: result.room.players.length });
   });
 
   // ── Create room ──────────────────────────────────────────────────────────
@@ -359,6 +428,9 @@ io.on('connection', (socket) => {
     socket.emit('room:created', { room, playerId: hostId });
     console.log('Room created:', room.code, 'by', hostName, 'mode:', gameMode, 'source:', musicSource, 'playlist:', playlistName, gameMode === 'bingo' ? `theme: ${room.bingoTheme}` : '');
     if (musicSource === 'audd') startAuddPolling(room.code);
+    eventLog.forgetRoom(room.code);
+    eventLog.newGame(room.code);
+    eventLog.log('room_created', { ...eventLog.roomFields(room), host: eventLog.playerTag(hostId), matchTarget: room.matchTarget ?? null, timeLimit: room.timeLimit ?? null });
     // Register host in leaderboard
     lb.getOrCreate(hostName);
     // Kick off async artist pool generation — seed from the real Spotify
@@ -374,6 +446,8 @@ io.on('connection', (socket) => {
     const result = game.resetRoom(roomCode, { matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme });
     if (result.error) { socket.emit('error', { message: result.error }); return; }
     io.to(roomCode).emit('room:reset', { room: result.room });
+    eventLog.newGame(roomCode);
+    eventLog.log('room_reset', { ...eventLog.roomFields(result.room), players: result.room.players.length });
     console.log('Room reset:', roomCode, 'mode:', result.room.gameMode, 'theme:', result.room.bingoTheme || '-', 'playlist:', playlistName);
     // Regenerate artist pool — seed from the Spotify playlist if one is set.
     seedArtistPool(roomCode, playlistName, playlistId).catch(() => {});
@@ -418,6 +492,7 @@ io.on('connection', (socket) => {
     // Register in leaderboard (no-op if already exists)
     lb.getOrCreate(playerName);
     console.log(playerName, result.rejoined ? 'rejoined' : 'joined', roomCode);
+    eventLog.log(result.rejoined ? 'player_rejoined' : 'player_joined', { ...eventLog.roomFields(room), player: eventLog.playerTag(playerId), phase: room.phase, players: room.players.length, lateJoin: !!(player && player.lateJoin) });
   });
 
   // ── Start (move to pick phase) ───────────────────────────────────────────
@@ -431,6 +506,8 @@ io.on('connection', (socket) => {
       if (host) host.confirmed = true;
     }
     io.to(roomCode).emit('game:picking', { room: result.room });
+    pickingStartedAt.set(roomCode, Date.now());
+    eventLog.log('picking_started', { ...eventLog.roomFields(result.room), players: result.room.players.length, solo: !!result.room.soloMode });
     armBingoSwapTimer(roomCode);
   });
 
@@ -443,6 +520,8 @@ io.on('connection', (socket) => {
     const result = game.startGame(roomCode);
     if (result.error) { socket.emit('error', { message: result.error }); return; }
     io.to(roomCode).emit('game:picking', { room: result.room });
+    pickingStartedAt.set(roomCode, Date.now());
+    eventLog.log('picking_started', { ...eventLog.roomFields(result.room), players: result.room.players.length, solo: !!result.room.soloMode });
     armBingoSwapTimer(roomCode);
   });
 
@@ -481,6 +560,7 @@ io.on('connection', (socket) => {
     const { roomCode, playerId } = socket.data;
     const result = game.swapBingoSquare(roomCode, playerId, index, songId);
     if (result.error) { socket.emit('error', { message: result.error }); return; }
+    eventLog.log('square_swapped', { ...eventLog.roomFields(result.room), player: eventLog.playerTag(playerId), phase: result.room.phase });
     io.to(roomCode).emit('game:updated', { room: result.room });
   });
 
@@ -497,6 +577,7 @@ io.on('connection', (socket) => {
     if (!isHost) return;
     const result = game.unmarkBingoSong(roomCode, songId);
     if (result.error) { socket.emit('error', { message: result.error }); return; }
+    eventLog.log('host_unmark', { ...eventLog.roomFields(result.room), songId: songId || null, minute: minutesIn(result.room) });
     io.to(roomCode).emit('game:updated', { room: result.room });
   });
 
@@ -512,11 +593,11 @@ io.on('connection', (socket) => {
       if (!r || r.phase !== 'picking' || r.bingoSwapEndsAt !== deadline) return;
       r.players.forEach(p => { p.confirmed = true; });
       console.log('Bingo swap time over — starting room', roomCode);
-      checkAllConfirmedAndStart(roomCode);
+      checkAllConfirmedAndStart(roomCode, 'timer');
     }, Math.max(0, deadline - Date.now())));
   }
 
-  function checkAllConfirmedAndStart(roomCode) {
+  function checkAllConfirmedAndStart(roomCode, trigger = 'all-ready') {
     const room = game.getRoom(roomCode);
     if (!room) return;
     if (room.phase === 'playing') return;
@@ -529,6 +610,7 @@ io.on('connection', (socket) => {
     if (allConfirmed) {
       const startResult = game.startCountdown(roomCode);
       io.to(roomCode).emit('game:playing', { room: startResult.room });
+      logGameStarted(startResult.room, trigger);
       scheduleTimer(roomCode);
       if (startResult.room.musicSource === 'spotify' && spotifyTokens.has(roomCode)) {
         console.log('Auto-starting Spotify polling for room', roomCode);
@@ -559,6 +641,7 @@ io.on('connection', (socket) => {
 
     // Broadcast: game is live, but grace period is active for slow pickers
     io.to(roomCode).emit('game:playing', { room: startResult.room });
+    logGameStarted(startResult.room, 'host');
     clearBingoSwapTimer(roomCode);
     // Bingo cards are already dealt, so there's nothing for slow players to finish.
     if (startResult.room.gameMode !== 'bingo') io.to(roomCode).emit('game:grace_period', { seconds: GRACE_SECONDS });
@@ -577,6 +660,7 @@ io.on('connection', (socket) => {
     const result = game.startCountdown(roomCode);
     if (result.error) { socket.emit('error', { message: result.error }); return; }
     io.to(roomCode).emit('game:playing', { room: result.room });
+    logGameStarted(result.room, 'countdown');
     scheduleTimer(roomCode);
     const spotifyRoom = game.getRoom(roomCode);
     if (spotifyRoom && spotifyRoom.musicSource === 'spotify' && spotifyTokens.has(roomCode)) {
@@ -630,7 +714,9 @@ io.on('connection', (socket) => {
     auddLastTrack.set(roomCode, thisKey);
     console.log('AudD identified:', title, '|', artist, 'for room', roomCode);
     const result = game.playSong(roomCode, title, artist, null);
-    if (result.error || result.alreadyPlayed) return;
+    if (result.error) return;
+    logSongCalled(roomCode, result, 'audd', title, artist);
+    if (result.alreadyPlayed) return;
     broadcastSongResult(roomCode, result, title);
   });
 
@@ -644,6 +730,8 @@ io.on('connection', (socket) => {
     const { roomCode } = socket.data;
     const result = game.playSong(roomCode, songTitle, songArtist || null);
     if (result.error) { socket.emit('error', { message: result.error }); return; }
+    // The host tapping a song is the strongest "detection missed it" signal.
+    logSongCalled(roomCode, result, 'manual', songTitle, songArtist);
     if (result.alreadyPlayed) return;
     broadcastSongResult(roomCode, result, songTitle);
   });
@@ -672,6 +760,7 @@ io.on('connection', (socket) => {
     const result = game.endGame(roomCode);
     if (result.error) { socket.emit('error', { message: result.error }); return; }
     recordLeaderboardResults(result.room);
+    logGameEnded(result.room, 'host');
     io.to(roomCode).emit('game:over', { room: result.room });
   });
 
@@ -693,6 +782,7 @@ io.on('connection', (socket) => {
       checkAllConfirmedAndStart(roomCode);
     }
     console.log(playerId, 'left room', roomCode);
+    eventLog.log('player_left', { ...(result.room ? eventLog.roomFields(result.room) : { room: roomCode }), player: eventLog.playerTag(playerId), players: result.room ? result.room.players.length : 0, roomDeleted: !!result.roomDeleted });
   });
 
   // ── Disconnect ───────────────────────────────────────────────────────────
@@ -702,6 +792,7 @@ io.on('connection', (socket) => {
       game.playerDisconnect(roomCode, playerId);
       const room = game.getRoom(roomCode);
       if (room) io.to(roomCode).emit('lobby:updated', { room });
+      if (room) eventLog.log('player_disconnected', { ...eventLog.roomFields(room), player: eventLog.playerTag(playerId), phase: room.phase, connected: room.players.filter(p => p.connected).length });
     }
     console.log('Client disconnected:', socket.id);
   });
@@ -716,6 +807,58 @@ function recordLeaderboardResults(room) {
       won:      !!(room.winner && room.winner.id === p.id),
       pickMode: room.pickMode || 'songs',
     });
+  });
+}
+
+// ── Event-log helpers (see server/eventLog.js) ──────────────────────────────
+const pickingStartedAt = new Map(); // roomCode → ms, for how long the pick/swap phase took
+function minutesIn(room) {
+  return room && room.startedAt ? Math.round((Date.now() - room.startedAt) / 6000) / 10 : null;
+}
+
+function logGameStarted(room, trigger) {
+  if (!room) return;
+  eventLog.log('game_started', {
+    ...eventLog.roomFields(room), trigger,
+    players: room.players.length,
+    pickPhaseSec: pickingStartedAt.has(room.code)
+      ? Math.round((Date.now() - pickingStartedAt.get(room.code)) / 1000) : null,
+  });
+  pickingStartedAt.delete(room.code);
+}
+
+function logSongCalled(roomCode, result, source, title, artist) {
+  const room = result.room || game.getRoom(roomCode);
+  if (!room) return;
+  const b = result.bingoEvents;
+  eventLog.log('song_called', {
+    ...eventLog.roomFields(room), source,
+    title: title || null, artist: artist || null,
+    songId: b ? b.songId : null,
+    poolMatch: b ? (b.matched ? 'on-list' : 'off-list') : 'n/a',
+    alreadyPlayed: !!result.alreadyPlayed,
+    songsCalled: room.playedSongs.length,
+    minute: minutesIn(room),
+  });
+  if (b && b.winners && b.winners.length) {
+    b.winners.forEach(w => eventLog.log('bingo', {
+      ...eventLog.roomFields(room), player: eventLog.playerTag(w.playerId), place: w.place,
+      minute: minutesIn(room), songsCalled: room.playedSongs.length,
+    }));
+  }
+}
+
+function logGameEnded(room, reason) {
+  if (!room) return;
+  const played = room.playedSongs || [];
+  eventLog.log('game_ended', {
+    ...eventLog.roomFields(room), reason,
+    minutes: minutesIn(room),
+    songsCalled: played.length,
+    onList: room.gameMode === 'bingo' ? played.filter(s => s.bingoId).length : null,
+    bingos: room.gameMode === 'bingo' ? (room.bingoWinners || []).length : null,
+    players: room.players.length,
+    connected: room.players.filter(p => p.connected).length,
   });
 }
 
@@ -740,6 +883,7 @@ function broadcastSongResult(roomCode, result, songTitle) {
   }
   if (result.winner) {
     recordLeaderboardResults(result.room);
+    logGameEnded(result.room, 'winner');
     io.to(roomCode).emit('game:over', { room: result.room });
   }
 }
@@ -812,6 +956,7 @@ function startSpotifyPolling(roomCode) {
         lastTrackTitle = trackKey;
         console.log('New track detected:', track.title, '|', track.artist);
         const result = game.playSong(roomCode, track.title, track.artist, track);
+        if (!result.error) logSongCalled(roomCode, result, 'spotify', track.title, track.artist);
         if (!result.error && !result.alreadyPlayed) {
           broadcastSongResult(roomCode, result, track.title);
         }
@@ -871,6 +1016,7 @@ function scheduleTimer(roomCode) {
       stopAuddPolling(roomCode);
       const result = game.endGame(roomCode);
       recordLeaderboardResults(result.room);
+      logGameEnded(result.room, 'time-up');
       io.to(roomCode).emit('game:over', { room: result.room });
     } else {
       io.to(roomCode).emit('game:tick', { secondsLeft: Math.ceil((r.endsAt - now) / 1000) });

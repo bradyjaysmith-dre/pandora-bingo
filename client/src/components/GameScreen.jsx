@@ -719,14 +719,24 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
       // Silence gate: sample the analyser throughout the clip and average its RMS.
       const analyser = auddAnalyserRef.current;
       const buf = analyser ? new Float32Array(analyser.fftSize) : null;
-      let sumSq = 0, samples = 0;
+      // Also tracks the loudest sample and how many samples hit the ceiling
+      // (clipping = distortion), for the server's recognition log.
+      let sumSq = 0, samples = 0, peak = 0, clipped = 0, total = 0;
       const rmsTimer = analyser ? setInterval(() => {
         analyser.getFloatTimeDomainData(buf);
         let s = 0;
-        for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+        for (let i = 0; i < buf.length; i++) {
+          const v = buf[i];
+          s += v * v;
+          const a = Math.abs(v);
+          if (a > peak) peak = a;
+          if (a >= 0.99) clipped += 1;
+        }
+        total += buf.length;
         sumSq += s / buf.length;
         samples += 1;
       }, 250) : null;
+      const clipStarted = Date.now();
 
       await new Promise((resolve) => {
         recorder.onstop = resolve;
@@ -738,11 +748,20 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
       if (!auddActiveRef.current) return;
 
       const rms = samples ? Math.sqrt(sumSq / samples) : null;
+      // Clip measurements sent along to the server log (numbers only, no audio).
+      const logQ = new URLSearchParams({ kind, clipMs: String(Date.now() - clipStarted) });
+      if (roomCodeRef.current) logQ.set('room', roomCodeRef.current);
+      if (rms != null) {
+        logQ.set('rms', rms.toFixed(4));
+        logQ.set('peak', peak.toFixed(3));
+        logQ.set('clipPct', total ? (100 * clipped / total).toFixed(2) : '0');
+      }
 
       // Skip near-silent clips entirely — saves an AudD call and a pointless retry.
       if (rms != null && rms < AUDD_SILENCE_RMS) {
         recordStat('skipped');
         auddDebug(`🤫 Near-silent (rms ${rms.toFixed(3)}) — skipped`);
+        fetch(`/api/audd/skipped?${logQ}`, { method: 'POST' }).catch(() => {});
         setAuddStatus('listening');
         return;
       }
@@ -754,8 +773,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
       setAuddStatus('identifying');
 
       const arrayBuf = await blob.arrayBuffer();
-      const roomQ = roomCodeRef.current ? `?room=${encodeURIComponent(roomCodeRef.current)}` : '';
-      const res = await fetch(`/api/audd/identify${roomQ}`, {
+      const res = await fetch(`/api/audd/identify?${logQ}`, {
         method: 'POST',
         headers: { 'Content-Type': mimeType },
         body: arrayBuf,
