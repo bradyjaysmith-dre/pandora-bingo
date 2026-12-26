@@ -11,6 +11,7 @@ import LeaderboardScreen from './components/LeaderboardScreen.jsx';
 import FeedbackModal from './components/FeedbackModal.jsx';
 import { BingoSwapScreen } from './components/BingoNight.jsx';
 import { GC } from './theme.js';
+import useVersionCheck from './hooks/useVersionCheck.js';
 
 const SESSION_KEY = 'pandora_session';
 
@@ -30,6 +31,7 @@ const BACK_MAP = {
 
 export default function App() {
   const [screen, setScreen] = useState('home');
+  const staleVersion = useVersionCheck(screen); // newer build on the server → reload or banner
   const [room, setRoom] = useState(null);
   const [playerId, setPlayerId] = useState(null);
   const [isHost, setIsHost] = useState(false);
@@ -313,6 +315,19 @@ export default function App() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--pb-bg)' }}>
+      {staleVersion && (
+        <div role="status" style={{ position: 'fixed', left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom))', zIndex: 2000,
+          maxWidth: 520, margin: '0 auto', background: 'var(--pb-gold)', color: '#1C1A17', borderRadius: 14, padding: '10px 12px',
+          display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 8px 24px rgba(0,0,0,.45)' }}>
+          <div style={{ flex: 1, fontSize: 14, lineHeight: 1.3 }}>
+            <b>New version of the app.</b> Reload to get it; you'll rejoin this game.
+            {isHost && room && room.musicSource === 'audd' && room.phase === 'playing' ? ' Then tap Start listening again.' : ''}
+          </div>
+          <button onClick={() => window.location.reload()}
+            style={{ appearance: 'none', border: 'none', borderRadius: 10, minHeight: 44, padding: '0 16px', fontWeight: 800, fontSize: 15,
+              background: '#1C1A17', color: 'var(--pb-gold)', cursor: 'pointer' }}>Reload</button>
+        </div>
+      )}
       {leaveModal && <LeaveModal />}
       {feedbackModal && (
         <FeedbackModal room={room} playerId={playerId} isHost={isHost} onClose={() => setFeedbackModal(false)} />

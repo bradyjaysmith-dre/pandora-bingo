@@ -97,8 +97,17 @@ app.get('/api/genres', (req, res) => res.json(getGenres()));
 // ── App config — tells the client which sources are available ────────────────
 // spotifyAvailable is driven by SPOTIFY_ENABLED env var (default: true).
 // Set SPOTIFY_ENABLED=false on Railway to hide Spotify from all users.
+// build: id of the client build being served (client/dist/version.json,
+// written by vite.config.js). Phones compare it with their own and reload
+// when they're behind (client/src/hooks/useVersionCheck.js). null in dev.
+const CLIENT_BUILD = (() => {
+  try { return JSON.parse(require('fs').readFileSync(path.join(__dirname, '..', 'client', 'dist', 'version.json'), 'utf8')).build || null; }
+  catch { return null; }
+})();
+
 app.get('/api/config', (req, res) => {
-  res.json({ spotifyAvailable: SPOTIFY_ENABLED });
+  res.set('Cache-Control', 'no-store');
+  res.json({ spotifyAvailable: SPOTIFY_ENABLED, build: CLIENT_BUILD });
 });
 
 // ── AudD audio fingerprinting proxy ─────────────────────────────────────────
@@ -412,6 +421,7 @@ function wrapHandler(io, socket, eventName, handler) {
 
 io.on('connection', (socket) => {
   console.log('Client connected:', socket.id);
+  socket.emit('server:version', { build: CLIENT_BUILD });
 
   // ── Rejoin existing session ──────────────────────────────────────────────
   wrapHandler(io, socket, 'player:rejoin', ({ roomCode, playerId }) => {
