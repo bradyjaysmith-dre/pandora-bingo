@@ -12,6 +12,7 @@
 import React from 'react';
 import { Turkey, ChristmasDecor, LampInCrate } from './ChristmasArt.jsx';
 import { Cassette, NeonSunset, Boombox } from './EightiesArt.jsx';
+import { GasPump, DesertHighway, PackedCar } from './RoadTripArt.jsx';
 
 // A plain star for the classic free square.
 function FreeStar({ size = 48, color = '#E9B81E' }) {
@@ -107,7 +108,30 @@ export const EIGHTIES = {
   Celebrate: ({ size }) => <Boombox size={size} />,
 };
 
-export const BINGO_THEMES = { classic: CLASSIC, christmas: CHRISTMAS, eighties: EIGHTIES };
+export const ROADTRIP = {
+  id: 'roadtrip',
+  label: 'Road Trip',
+  title: 'Road Trip Bingo',
+  card: {
+    frame: '#A8432A',          // red rock
+    frameEdge: '#F3DDB3',      // desert sand rim
+    header: ['#FFFFFF', '#FFD447', '#FFFFFF', '#FFD447', '#FFFFFF'], // highway-sign letters
+    headerInk: '#1E6B47',
+    headerBg: '#1E6B47',       // highway-sign green
+    paper: '#FFFBF0',
+    ink: '#2A1A10',
+    freeBg: '#1E6B47',
+    winGlow: '#FFD447',
+  },
+  daubers: ['#D2462B', '#1E6B47', '#2F6FD0', '#E0A21B', '#7A3FB0'],
+  FreeSquare: ({ size }) => <GasPump size={size} />,
+  freeLabel: 'FREE',
+  freeInfo: "Gas stop! It's a free square, so it counts for every line.",
+  Decor: () => <DesertHighway height={80} />,
+  Celebrate: ({ size }) => <PackedCar size={size} />,
+};
+
+export const BINGO_THEMES = { classic: CLASSIC, christmas: CHRISTMAS, eighties: EIGHTIES, roadtrip: ROADTRIP };
 export const BINGO_THEME_LIST = Object.values(BINGO_THEMES).map(t => ({ id: t.id, label: t.label }));
 
 export function getBingoTheme(id) {
