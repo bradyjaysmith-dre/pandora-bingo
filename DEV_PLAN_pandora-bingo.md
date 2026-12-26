@@ -125,7 +125,7 @@ See feature spec below. Manual/copy-paste only for v1 — no new external API in
 
 ---
 
-### Session 8 — Recognition logging & gameplay analysis 🟡 (step 1 merged 2026-12-26 (PR #7); step 2 logging + list additions built, PR open; step 3 next)
+### Session 8 — Recognition logging & gameplay analysis 🟡 (steps 1–2 merged 2026-12-26 (PRs #7, #8); step 3 analysis built, PR open; step 4 after the next game night)
 **Why:** at the 2026-12-25 Christmas/80s Bingo Night, many songs seemed "unrecognized" and we couldn't tell whether AudD didn't know the song, background noise spoiled the clip, or the app broke. **Full plan: `LOGGING_PLAN_pandora-bingo.md`** (read it before starting).
 
 **What tonight's logs already showed (267 AudD calls):** 79 used (30%); **143 (54%) heard correctly, then dropped by our own Apple Music gate** (Band Aid, Blue Christmas, Happy Xmas and Joy to the World are on the Christmas list and were lost this way; the drops also wasted ~140 calls on retries); 45 (17%) real AudD misses. Also: many songs heard fine but not on the theme's list (playlist and card list don't line up); a matcher bug ("Snow Man" vs "Snowman"); the theme isn't logged on "Play again".
@@ -522,3 +522,13 @@ PR #7 (step 1) merged and deployed. Step 2 built on `feature/recognition-logging
 - **Verified:** client `npm run build` green; `scripts/test-bingo-matcher.js` all pass (updated for the new songs); a scripted full game against the real server with AudD stubbed and the data dir in a scratch folder: every event type above written with the expected fields, and a grep for the test player names in the log found 0.
 - **NOT verified:** real phone (the clip measurements come from the phone's analyser), real AudD error codes, the log on the Railway volume.
 - **Next:** step 3, `scripts/analyze-night.js` + the `ADMIN_TOKEN` download route (needs Dre's OK for the Railway variable).
+
+### 2026-12-26 — Session 8 step 3: night analysis script + log download (Dre)
+
+PR #8 (step 2 logging) merged and deployed. Step 3 built on `feature/night-analysis`.
+- **`GET /api/admin/logs`** (`server/index.js`): lists log days, `?day=YYYY-MM-DD` downloads one. Token in the `Authorization: Bearer` header (never in the URL), constant-time compare; 404 when `ADMIN_TOKEN` is unset or wrong.
+- **`ADMIN_TOKEN` set in Railway** (Dre approved 2026-12-26), with skip-deploys, so it takes effect with the next deploy (this PR's merge). The same value is in Dre's local `server/.env` (gitignored). Chad needs it shared privately if he's to run the script.
+- **`scripts/analyze-night.js`**: `node scripts/analyze-night.js --fetch` downloads the last 2 UTC days to `docs/logs/events/` (gitignored) and prints: outcome breakdown (counted / off-list / filtered / not in AudD / noisy clip / our bug / skipped silent / capped), per game (players, start trigger, end, songs by source, hand-marked songs, un-marks, first bingo, 5-minute timeline, possible stalls), per theme + per song, "add to the list?" suggestions, errors, AudD latency. Thresholds are constants at the top of the script.
+- **Verified:** against a local server with a test token: no / wrong token → 404, path-traversal day → 404, list + download work, report printed. Replayed the 267 real 2026-12-25 AudD results (converted to the new format, fake times): counted share 30% → 60% with steps 1–2 (filtered 143 → 62, all off-list).
+- **NOT verified:** download from production (works only after this PR deploys), a real night's log.
+- **Next:** play a game night, run `node scripts/analyze-night.js --fetch`, then step 4 (list fixes, host song list, stop re-asking AudD about a known song).

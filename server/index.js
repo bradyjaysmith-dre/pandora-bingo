@@ -220,6 +220,27 @@ app.post('/api/audd/skipped', (req, res) => {
   res.json({ ok: true });
 });
 
+// ── Event-log download (for scripts/analyze-night.js) ───────────────────────
+// Off unless ADMIN_TOKEN is set in the environment; a missing or wrong token
+// gets a 404, as if the route didn't exist. Token goes in the Authorization
+// header (not the URL), so it never lands in access logs.
+//   GET /api/admin/logs            → { days: ['2026-12-26', ...] }
+//   GET /api/admin/logs?day=YYYY-MM-DD → that day's JSON Lines file
+function adminOk(req) {
+  const want = process.env.ADMIN_TOKEN;
+  if (!want) return false;
+  const got = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  const a = Buffer.from(got), b = Buffer.from(want);
+  return a.length === b.length && require('crypto').timingSafeEqual(a, b);
+}
+app.get('/api/admin/logs', (req, res) => {
+  if (!adminOk(req)) return res.status(404).end();
+  if (!req.query.day) return res.json({ days: eventLog.listDays() });
+  const file = eventLog.dayFile(String(req.query.day));
+  if (!file) return res.status(404).json({ error: 'No log for that day' });
+  res.type('application/x-ndjson').sendFile(file);
+});
+
 app.get('/api/leaderboard', (req, res) => {
   res.json(lb.getLeaderboard());
 });
