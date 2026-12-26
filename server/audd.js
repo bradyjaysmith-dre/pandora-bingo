@@ -38,7 +38,14 @@ function parseTimecode(tc) {
  * @param {Buffer} audioBuffer
  * @returns {Promise<{title:string,artist:string,timecode?:number,length?:number,ids?:object}|null>}
  */
-async function identify(audioBuffer) {
+// Give up on AudD after this long, so a hung request can't stall the host's loop.
+const AUDD_TIMEOUT_MS = 20000;
+
+// Like identify(), but also says WHY there was no result, for the recognition log:
+//   { result, status: 'success'|'no-match'|'error'|'timeout', errorCode?, errorMessage?, httpStatus?, latencyMs }
+// AudD answers errors with { status: 'error', error: { error_code, error_message } }
+// (e.g. 300 = couldn't fingerprint the audio, 901 = request limit reached).
+async function identifyDetailed(audioBuffer) {
   const apiKey = process.env.AUDD_API_KEY || '';
 
   // Build a multipart/form-data body manually — no external deps needed.
@@ -77,7 +84,14 @@ async function identify(audioBuffer) {
   const closingBuf = Buffer.from(closing, 'utf8');
   const body = Buffer.concat([headerBuf, audioBuffer, closingBuf]);
 
-  return new Promise((resolve) => {
+  const started = Date.now();
+  let settled = false;
+  return new Promise((resolve0) => {
+    const resolve = (info) => {
+      if (settled) return;
+      settled = true;
+      resolve0({ ...info, latencyMs: Date.now() - started });
+    };
     const url = new URL(AUDD_ENDPOINT);
     const reqOptions = {
       hostname: url.hostname,
@@ -91,10 +105,17 @@ async function identify(audioBuffer) {
 
     const req = https.request(reqOptions, (res) => {
       const chunks = [];
+      const httpStatus = res.statusCode;
       res.on('data', (chunk) => chunks.push(chunk));
       res.on('end', () => {
         try {
           const json = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+          if (json.status === 'error') {
+            const err = json.error || {};
+            return resolve({ result: null, status: 'error', httpStatus,
+              errorCode: err.error_code != null ? Number(err.error_code) : null,
+              errorMessage: err.error_message ? String(err.error_message).slice(0, 200) : null });
+          }
           if (json.status === 'success' && json.result) {
             const r = json.result;
             const am = r.apple_music && typeof r.apple_music === 'object' ? r.apple_music : null;
@@ -123,20 +144,26 @@ async function identify(audioBuffer) {
             // external IDs for future exact matching (kept out of the match path for now)
             if (am && am.id) out.ids = { appleMusic: am.id };
 
-            resolve(out);
+            resolve({ result: out, status: 'success', httpStatus });
           } else {
-            resolve(null);
+            resolve({ result: null, status: 'no-match', httpStatus });
           }
         } catch (e) {
           console.error('AudD parse error:', e.message);
-          resolve(null);
+          resolve({ result: null, status: 'error', httpStatus, errorMessage: 'parse: ' + e.message });
         }
       });
     });
 
+    req.setTimeout(AUDD_TIMEOUT_MS, () => {
+      console.error('AudD request timed out');
+      resolve({ result: null, status: 'timeout' });
+      req.destroy();
+    });
+
     req.on('error', (err) => {
       console.error('AudD request error:', err.message);
-      resolve(null);
+      resolve({ result: null, status: 'error', errorMessage: 'network: ' + err.message });
     });
 
     req.write(body);
@@ -144,4 +171,8 @@ async function identify(audioBuffer) {
   });
 }
 
-module.exports = { identify };
+async function identify(audioBuffer) {
+  return (await identifyDetailed(audioBuffer)).result;
+}
+
+module.exports = { identify, identifyDetailed };
