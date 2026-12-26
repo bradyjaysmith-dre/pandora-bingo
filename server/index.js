@@ -13,6 +13,7 @@ const auddUsage = require('./audd-usage');
 const lb = require('./leaderboard');
 const feedback = require('./feedback');
 const { getDynamicPool } = require('./dynamic-songs');
+const bingoPools = require('./bingo-pools');
 
 const app = express();
 const PORT = process.env.PORT || 3009;
@@ -131,9 +132,18 @@ app.post('/api/audd/identify', async (req, res) => {
       console.log(`[audd] room ${roomCode || '?'} call ${st.monthCount}/${st.limit} (day ${st.dayCount}) matched=${who} apple=${apple}`);
 
       // Apple Music confidence gate (see AUDD_REQUIRE_APPLE_MUSIC above).
+      // Bingo Night exception: only the title counts there, and it has to be on
+      // the theme's curated list, so an on-list title is trusted without Apple
+      // Music data. (Many classic holiday recordings come back with none:
+      // 143 correct matches were dropped this way on 2026-12-25.)
       if (result && AUDD_REQUIRE_APPLE_MUSIC && !result.hasAppleMusic) {
-        console.log(`[audd] room ${roomCode || '?'} GATED (no Apple Music): ${who}`);
-        return res.json({ result: null, gated: true });
+        const room = roomCode ? game.getRoom(roomCode) : null;
+        const onList = room && room.gameMode === 'bingo' && bingoPools.matchSong(room.bingoTheme, result.title);
+        if (!onList) {
+          console.log(`[audd] room ${roomCode || '?'} GATED (no Apple Music): ${who}`);
+          return res.json({ result: null, gated: true });
+        }
+        console.log(`[audd] room ${roomCode || '?'} gate bypassed (on ${room.bingoTheme} list as ${onList.id}): ${who}`);
       }
 
       res.json({ result }); // result is { title, artist, rawArtist, hasAppleMusic, timecode?, length?, ids? } or null
@@ -364,7 +374,7 @@ io.on('connection', (socket) => {
     const result = game.resetRoom(roomCode, { matchTarget, timeLimit, musicSource, gameMode, blindMode, djPickCount, playlistName, playlistId, playlistHint, djHostTarget, djPenaltyEnabled, djPenaltyAmount, bingoTheme });
     if (result.error) { socket.emit('error', { message: result.error }); return; }
     io.to(roomCode).emit('room:reset', { room: result.room });
-    console.log('Room reset:', roomCode, 'playlist:', playlistName);
+    console.log('Room reset:', roomCode, 'mode:', result.room.gameMode, 'theme:', result.room.bingoTheme || '-', 'playlist:', playlistName);
     // Regenerate artist pool — seed from the Spotify playlist if one is set.
     seedArtistPool(roomCode, playlistName, playlistId).catch(() => {});
   });
