@@ -206,8 +206,59 @@ const ARTIST_ALIASES_RT = {
   'Elvis Presley': ['Elvis'],
 };
 const artistId = (name) => 'a-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '');
+// One short fact per artist, shown when a square is tapped and under
+// "Now playing". Keep them true and checkable; a road-trip tie-in is a bonus.
+const ARTIST_FACTS = {
+  'Rascal Flatts': "Their cover of \"Life Is a Highway\" was recorded for Pixar's Cars (2006).",
+  'Willie Nelson': "Before he was famous as a singer, he wrote \"Crazy\", a huge 1961 hit for Patsy Cline.",
+  'Chuck Berry': "\"Johnny B. Goode\" is on the Golden Record riding aboard the Voyager spacecraft, now past the edge of the solar system.",
+  'Elvis Presley': "He never played a concert outside North America: his only shows abroad were three in Canada in 1957.",
+  'Tracy Chapman': "When Luke Combs' cover of \"Fast Car\" won CMA Song of the Year in 2023, she became the first Black songwriter ever to win it.",
+  'John Denver': "\"Take Me Home, Country Roads\" is one of West Virginia's official state songs.",
+  'Journey': "\"Don't Stop Believin'\" came out in 1981 and has sold more downloads than any other song from the 20th century.",
+  'Fleetwood Mac': "Rumours was recorded while both couples in the band were breaking up, and it's one of the best-selling albums ever.",
+  'Tom Petty': "At 10 he met Elvis on a movie set in Florida, and decided then and there to go into music.",
+  'Electric Light Orchestra': "Jeff Lynne started ELO to pick up \"where the Beatles left off\", and later produced records for George Harrison and Paul McCartney.",
+  'The Proclaimers': "They're identical twins, Craig and Charlie Reid. \"500 Miles\" became a US hit in 1993, five years late, thanks to the movie Benny & Joon.",
+  'Lil Nas X': "He bought the beat for \"Old Town Road\" online for $30. It spent a record 19 weeks at No. 1.",
+  'Toto': "An art installation in Namibia's desert plays \"Africa\" on a solar-powered loop, meant to run forever.",
+  'Queen': "Brian May built his famous guitar, the Red Special, with his dad, partly from an old fireplace mantel. He also has a PhD in astrophysics.",
+  'The Killers': "They're from Las Vegas, where this road trip ends. The name comes from a fake band in a New Order music video.",
+  'Imagine Dragons': "The band formed in Provo, Utah, then moved to Las Vegas: basically this road trip.",
+  'Neon Trees': "They're from Provo, Utah, and broke through in 2010 with \"Animal\".",
+  'ABBA': "The name is the members' first initials: Agnetha, Björn, Benny and Anni-Frid. They won Eurovision in 1974 with \"Waterloo\".",
+  'Pharrell Williams': "The \"Happy\" video was billed as the world's first 24-hour music video.",
+  'Justin Timberlake': "As a kid he was on The Mickey Mouse Club alongside Britney Spears, Christina Aguilera and Ryan Gosling.",
+  'Walk the Moon': "The Cincinnati band named itself after The Police's \"Walking on the Moon\".",
+  'American Authors': "The band met as students at Berklee College of Music in Boston.",
+  'Vance Joy': "His real name is James Keogh. He played semi-pro Australian rules football before music took off.",
+  'Avicii': "The name comes from Avīci, the lowest level of Hell in Buddhism. He added an extra \"i\" because the name was taken on MySpace.",
+  'Post Malone': "His real name is Austin Post. He has said the \"Malone\" came from a rap-name generator.",
+  'Billie Eilish': "She and her brother Finneas recorded her first album in his small bedroom. At 18 she won all four of the biggest Grammys in one night.",
+  'Sabrina Carpenter': "She starred on Disney Channel's Girl Meets World before \"Espresso\" made her a pop star.",
+  'Carly Rae Jepsen': "She finished third on Canadian Idol in 2007. A tweet from Justin Bieber helped \"Call Me Maybe\" blow up.",
+  'Katy Perry': "Before \"I Kissed a Girl\" she put out a gospel album under her real name, Katy Hudson. In 2025 she flew to space.",
+  'Taylor Swift': "Her Eras Tour (2023-24) was the first tour ever to gross over $2 billion.",
+  'Bruno Mars': "As a little kid in Hawaii he performed as an Elvis impersonator, and appeared as \"Little Elvis\" in the movie Honeymoon in Vegas.",
+  'Lorde': "She wrote \"Royals\" at 16, after seeing a 1970s photo of baseball player George Brett in his Kansas City Royals shirt.",
+  'Robyn': "The Swedish singer had two US Top 10 hits as a teenager in 1997-98, long before \"Dancing On My Own\".",
+  'M83': "The name comes from Messier 83, a spiral galaxy.",
+  'Daft Punk': "The name came from a bad review that called their earlier band's music \"a daft punky thrash\".",
+  'Glass Animals': "\"Heat Waves\" took 59 weeks to reach No. 1 on the Billboard Hot 100, the longest climb ever.",
+  'Tame Impala': "In the studio, Tame Impala is basically one person: Kevin Parker writes, sings and plays nearly everything.",
+  'Phoebe Bridgers': "She's one third of the band boygenius, with Julien Baker and Lucy Dacus.",
+  'Frank Ocean': "Before going solo he wrote songs for Justin Bieber, John Legend and Brandy.",
+  'Chappell Roan': "Her stage name honors her late grandfather, Dennis Chappell, whose favorite song was the cowboy ballad \"The Strawberry Roan\".",
+  'Olivia Rodrigo': "\"drivers license\" broke Spotify's record for the most streams in a day for a non-holiday song.",
+  'Lady Gaga': "Her name comes from Queen's song \"Radio Ga Ga\".",
+  'Harry Styles': "He auditioned for The X Factor as a solo singer. The judges put him in a group, and that group became One Direction.",
+  'Dua Lipa': "\"Dua\" means \"love\" in Albanian. She moved to London on her own at 15 to chase music.",
+  'The Weeknd': "He dropped the third \"e\" to avoid clashing with a Canadian band already called The Weekend. Billboard ranks \"Blinding Lights\" its biggest Hot 100 hit of all time.",
+};
+
 const ROADTRIP = ROADTRIP_ARTISTS.map(name => ({
   id: artistId(name), title: name, artist: name, artistAliases: ARTIST_ALIASES_RT[name] || [],
+  ...(ARTIST_FACTS[name] ? { fact: ARTIST_FACTS[name] } : {}),
 }));
 
 const THEMES = {
@@ -294,8 +345,9 @@ function resolveTheme(themeId) {
 
 // The songs a client needs to draw cards and the host's mark list.
 function getSongs(themeId) {
-  return THEMES[resolveTheme(themeId)].songs.map(({ id, title, short, artist, artistAliases }) => ({
+  return THEMES[resolveTheme(themeId)].songs.map(({ id, title, short, artist, artistAliases, fact }) => ({
     id, title, short: short || title, artist, ...(artistAliases && artistAliases.length ? { artistAliases } : {}),
+    ...(fact ? { fact } : {}),
   }));
 }
 

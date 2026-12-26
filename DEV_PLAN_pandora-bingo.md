@@ -582,3 +582,8 @@ Review of everything shipped 2026-12-25/26 (PRs #7–#14) before the SLC → Las
 - **Fix — AudD budget back-off (`GameScreen.jsx`):** the month was at 490/900 calls before a ~6-hour drive. After 3 misses in a row the loop stops doing the 3-second retry and captures every 2nd tick (~36s); after 6 misses, every 3rd tick (~54s). Any match or the host's "New song" resets it. Wake-checks don't count as misses.
 - **Fix — dead-zone guard (`GameScreen.jsx`):** the identify request now gives up after 30s, and only one capture runs at a time. Before, in a no-signal stretch, captures could stack up and all hit AudD at once when signal came back.
 - **NOT verified:** none of the three fixes has run on a real phone or against real audio (build + render tests only). If the cap is hit mid-drive the room falls back to Manual marking, as designed.
+
+### 2026-12-26 — Road Trip artist facts (Dre, with Claude)
+On `feature/artist-facts`. Each of the 45 Road Trip artists has a one-line fact (`ARTIST_FACTS` in `server/bingo-pools.js`, passed through `getSongs` as `fact`). Shown as "Did you know?" in the tap-a-square sheet, and under Now playing when a song by that artist plays. Several tie in to the drive: The Killers (Las Vegas), Imagine Dragons (Provo → Las Vegas), Neon Trees (Provo), Bruno Mars ("Little Elvis" in Honeymoon in Vegas). Artists added by hand (advanced mode) have no fact, so they show no box.
+- **Verified:** build green; render test (fact appears in the square sheet and in Now playing; Christmas squares show no fact box); artist-theme socket test and matcher tests pass. Facts were written from general knowledge, not checked against sources one by one.
+- **NOT verified:** on a real phone.
