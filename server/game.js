@@ -615,6 +615,7 @@ const BINGO_LINES = (() => {
 function setBingoTheme(room, themeId) {
   room.bingoTheme = bingoPools.resolveTheme(themeId);
   room.bingoSongs = room.gameMode === 'bingo' ? bingoPools.getSongs(room.bingoTheme) : [];
+  room.bingoMatchBy = bingoPools.matchBy(room.bingoTheme); // 'title' or 'artist'
   room.bingoWinners = [];   // [{ playerId, name, line, place, at }]
   room.bingoSwapEndsAt = null;
   room.bingoCurating = false; // advanced setup: cards locked, host preparing the playlist
@@ -638,8 +639,13 @@ function dealBingoCard(room, player, swapUntil) {
   player.swapUntil = swapUntil || (Date.now() + BINGO_SWAP_MS);
 }
 
+// A played song can daub several squares in an artist theme (featured artists).
+function playedIds(s) {
+  return s.bingoIds || (s.bingoId ? [s.bingoId] : []);
+}
+
 function bingoCalledIds(room) {
-  return new Set(room.playedSongs.map(s => s.bingoId).filter(Boolean));
+  return new Set(room.playedSongs.flatMap(playedIds));
 }
 
 function bingoLine(card, called) {
@@ -669,13 +675,19 @@ function recalcBingo(room) {
 }
 
 function playSongBingo(room, song) {
-  const match = matchBingoSong(room, song.title);
-  const alreadyCalled = match && bingoCalledIds(room).has(match.id);
-  song.bingoId = match ? match.id : null;
-  const winners = (match && !alreadyCalled) ? recalcBingo(room) : [];
+  // playSong already pushed `song`; work out what was called before it.
+  const before = new Set(room.playedSongs.filter(s => s !== song).flatMap(playedIds));
+  const matches = matchBingoSongs(room, song.title, song.artist);
+  song.bingoIds = matches.map(m => m.id);
+  song.bingoId = song.bingoIds[0] || null;
+  const fresh = song.bingoIds.filter(id => !before.has(id));
+  const winners = fresh.length ? recalcBingo(room) : [];
+  const byArtist = room.bingoMatchBy === 'artist';
+  const label = !matches.length ? song.title
+    : byArtist ? `${matches.map(m => m.title).join(' + ')} (${song.title})` : matches[0].title;
   return {
     room, winner: null,
-    bingoEvents: { matched: !!match, songId: match ? match.id : null, title: match ? match.title : song.title, winners },
+    bingoEvents: { matched: matches.length > 0, songId: song.bingoId, songIds: song.bingoIds, title: label, winners },
   };
 }
 
@@ -711,7 +723,15 @@ function bingoReady(code, playerId) {
 function unmarkBingoSong(code, songId) {
   const room = getRoom(code);
   if (!room || room.gameMode !== 'bingo') return { error: 'Room not found' };
-  room.playedSongs = room.playedSongs.filter(s => s.bingoId !== songId);
+  // Drop that square from each played song; a song left with no squares is
+  // removed entirely, so it can be detected again.
+  room.playedSongs = room.playedSongs.filter(s => {
+    const ids = playedIds(s);
+    if (!ids.includes(songId)) return true;
+    s.bingoIds = ids.filter(id => id !== songId);
+    s.bingoId = s.bingoIds[0] || null;
+    return s.bingoIds.length > 0;
+  });
   const called = bingoCalledIds(room);
   room.bingoWinners = room.bingoWinners.filter(w => {
     const p = room.players.find(pl => pl.id === w.playerId);
@@ -724,11 +744,21 @@ function unmarkBingoSong(code, songId) {
 
 // The room's song for a played title: the theme list first, then songs added
 // in advanced setup. Only songs actually in the room's pool count.
-function matchBingoSong(room, title) {
-  if (!room || !room.bingoSongs) return null;
+function matchBingoSongs(room, title, artist) {
+  if (!room || !room.bingoSongs) return [];
+  if (room.bingoMatchBy === 'artist') {
+    // Artist squares: every listed artist credited on the song daubs.
+    if (!artist) return [];
+    return room.bingoSongs.filter(s => [s.artist, ...(s.artistAliases || [])].some(n => artistMatches(artist, n)));
+  }
   const themeHit = bingoPools.matchSong(room.bingoTheme, title);
-  if (themeHit && room.bingoSongs.some(s => s.id === themeHit.id)) return themeHit;
-  return bingoPools.matchInSongs(room.bingoSongs.filter(s => s.custom), title);
+  if (themeHit && room.bingoSongs.some(s => s.id === themeHit.id)) return [themeHit];
+  const custom = bingoPools.matchInSongs(room.bingoSongs.filter(s => s.custom), title);
+  return custom ? [custom] : [];
+}
+
+function matchBingoSong(room, title, artist) {
+  return matchBingoSongs(room, title, artist)[0] || null;
 }
 
 // Add a song to the room's pool (advanced setup), or return the existing one
@@ -737,12 +767,15 @@ function addBingoSong(room, title, artist, addedBy) {
   const t = String(title || '').trim().slice(0, 120);
   const a = String(artist || '').trim().slice(0, 120);
   if (!t) return { error: 'Song title needed' };
-  const existing = matchBingoSong(room, t);
+  const byArtist = room.bingoMatchBy === 'artist';
+  const existing = byArtist ? matchBingoSong(room, t, t) : matchBingoSong(room, t);
   if (existing) return { song: existing, existed: true };
   if (room.bingoSongs.length >= 200) return { error: 'The song list is full' };
   room.bingoCustomSeq = (room.bingoCustomSeq || 0) + 1;
   const short = t.replace(/\s*[(\[][^)\]]*[)\]]/g, '').split(/\s[-–—]\s/)[0].trim() || t;
-  const song = { id: `c${room.bingoCustomSeq}`, title: t, short, artist: a || 'Unknown artist', custom: true, addedBy };
+  const song = byArtist
+    ? { id: `c${room.bingoCustomSeq}`, title: t, short: t, artist: t, custom: true, addedBy }
+    : { id: `c${room.bingoCustomSeq}`, title: t, short, artist: a || 'Unknown artist', custom: true, addedBy };
   room.bingoSongs.push(song);
   return { song, existed: false };
 }
@@ -835,7 +868,7 @@ module.exports = {
   toggleBlindMode, startGame, startCountdown,
   playSong, addTime, endGame, deleteRoom,
   swapBingoSquare, bingoReady, unmarkBingoSong,
-  matchBingoSong, hostAddBingoSong, hostRemoveBingoSong, newBingoCard, customBingoSquare, lockBingoCards,
+  matchBingoSong, matchBingoSongs, hostAddBingoSong, hostRemoveBingoSong, newBingoCard, customBingoSquare, lockBingoCards,
   listBingoThemes: bingoPools.listThemes,
   _bingo: { BINGO_LINES, BINGO_CENTER, bingoLine },
 };

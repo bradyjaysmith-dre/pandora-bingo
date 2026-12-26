@@ -1422,7 +1422,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
               )}
               <details style={{marginTop:12}}>
                 <summary style={{fontSize:12,color:'var(--pb-muted)',cursor:'pointer',userSelect:'none',marginBottom:8}}>
-                  ⚠️ {isBingo ? 'Song' : 'Artist'} not detected? Tap to mark manually
+                  ⚠️ {isBingo && room.bingoMatchBy !== 'artist' ? 'Song' : 'Artist'} not detected? Tap to mark manually
                 </summary>
                 <div style={{fontSize:12,color:'var(--pb-edge-soft)',marginBottom:8}}>Use this if Spotify auto-detection misses a song (common on iOS).</div>
                 {isBingo ? <BingoHostMarkList room={room} /> : <ManualMarkGrid predictedArtists={predictedArtists} playedSongs={room.playedSongs} compact />}
@@ -1648,15 +1648,15 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
               {/* ── Manual fallback ── */}
               <details style={{marginTop:4}}>
                 <summary style={{fontSize:12,color:'var(--pb-muted)',cursor:'pointer',userSelect:'none',marginBottom:8}}>
-                  {isBingo ? 'Song' : 'Artist'} not detected? Mark manually
+                  {isBingo && room.bingoMatchBy !== 'artist' ? 'Song' : 'Artist'} not detected? Mark manually
                 </summary>
-                <div style={{fontSize:12,color:'var(--pb-edge-soft)',marginBottom:8}}>{isBingo ? 'Tap a song to mark it called without mic detection.' : 'Tap an artist to mark it played without mic detection.'}</div>
+                <div style={{fontSize:12,color:'var(--pb-edge-soft)',marginBottom:8}}>{isBingo ? (room.bingoMatchBy === 'artist' ? 'Tap an artist to mark them called without mic detection.' : 'Tap a song to mark it called without mic detection.') : 'Tap an artist to mark it played without mic detection.'}</div>
                 {isBingo ? <BingoHostMarkList room={room} /> : <ManualMarkGrid predictedArtists={predictedArtists} playedSongs={room.playedSongs} compact />}
               </details>
             </>
           ) : (
             <>
-              <div style={{fontSize:13,color:'var(--pb-muted)',marginBottom:8}}>{isBingo ? 'Tap a song when it plays. Every card with that song daubs itself.' : 'Click an artist to mark it as played'}</div>
+              <div style={{fontSize:13,color:'var(--pb-muted)',marginBottom:8}}>{isBingo ? (room.bingoMatchBy === 'artist' ? 'Tap an artist when one of their songs plays. Every card with them daubs itself.' : 'Tap a song when it plays. Every card with that song daubs itself.') : 'Click an artist to mark it as played'}</div>
               {isBingo ? <BingoHostMarkList room={room} /> : <ManualMarkGrid predictedArtists={predictedArtists} playedSongs={room.playedSongs} />}
               {!isBingo && room.playedSongs.length > 0 && (
                 <div>

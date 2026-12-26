@@ -114,6 +114,7 @@ the full decision log and open questions.
 ## Bingo Night (`gameMode: 'bingo'`, added 2026-12-25)
 - Classic 5×5 song card, auto-daub, any line wins, places for 2nd/3rd, no clock. The picking phase is a 5-minute card swap window.
 - Played songs are matched by **title** against the room's theme pool (`server/bingo-pools.js`), so any artist's version counts.
+- **Artist themes** (`matchBy: 'artist'` in `bingo-pools.js`; today only `roadtrip`): squares are artists and any song by a listed artist daubs (featured artists too, via `game.artistMatches`). A played song can daub several squares, so played songs carry `bingoIds` (array); `bingoId` is kept as the first id. All matching goes through `game.matchBingoSongs(room, title, artist)`.
 - **Theme nights** = a song pool in `server/bingo-pools.js` + a look in `client/src/bingo/themes.jsx` with the same id. Stored on the room (`room.bingoTheme`), so all players see it. Today: `classic`, `christmas`, `eighties`, `roadtrip`.
 - UI: `client/src/components/BingoNight.jsx`, plugged into GameScreen/App/Home/Lobby/End.
 

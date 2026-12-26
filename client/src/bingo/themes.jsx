@@ -112,6 +112,7 @@ export const ROADTRIP = {
   id: 'roadtrip',
   label: 'Road Trip',
   title: 'Road Trip Bingo',
+  byArtist: true,             // squares are artists (server: matchBy 'artist')
   card: {
     frame: '#A8432A',          // red rock
     frameEdge: '#F3DDB3',      // desert sand rim
