@@ -18,8 +18,19 @@ import socket from '../socket.js';
 const MY_BUILD = typeof __BUILD_ID__ !== 'undefined' ? __BUILD_ID__ : 'dev';
 const TRIED_KEY = 'pandora_reloaded_for_build';
 
+// Reload at most once per server build: a reload that didn't help (stale
+// cache) must not turn into a reload loop.
+function reloadOnceFor(build) {
+  let tried = null;
+  try { tried = sessionStorage.getItem(TRIED_KEY); } catch {}
+  if (tried === build) return false;
+  try { sessionStorage.setItem(TRIED_KEY, build); } catch {}
+  window.location.reload();
+  return true;
+}
+
 export default function useVersionCheck(screen) {
-  const [stale, setStale] = useState(false);
+  const [stale, setStale] = useState(null); // the newer server build, or null
   const screenRef = useRef(screen);
   screenRef.current = screen;
 
@@ -28,15 +39,9 @@ export default function useVersionCheck(screen) {
 
     const handle = (build) => {
       if (!build || build === MY_BUILD) return;
-      let tried = null;
-      try { tried = sessionStorage.getItem(TRIED_KEY); } catch {}
       const safe = screenRef.current === 'home' || screenRef.current === 'lobby';
-      if (safe && tried !== build) {
-        try { sessionStorage.setItem(TRIED_KEY, build); } catch {}
-        window.location.reload();
-        return;
-      }
-      setStale(true);
+      if (safe && reloadOnceFor(build)) return;
+      setStale(build);
     };
 
     const onVersion = ({ build } = {}) => handle(build);
@@ -59,8 +64,8 @@ export default function useVersionCheck(screen) {
   // A stale banner shown mid-game turns into an automatic reload once the
   // player is back on a safe screen.
   useEffect(() => {
-    if (stale && (screen === 'home' || screen === 'lobby')) window.location.reload();
+    if (stale && (screen === 'home' || screen === 'lobby')) reloadOnceFor(stale);
   }, [stale, screen]);
 
-  return stale;
+  return !!stale;
 }

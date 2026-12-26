@@ -549,6 +549,14 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
   const auddPausedRef = useRef(false);       // true while sleeping after a match
   const auddSleepTimerRef = useRef(null);    // setTimeout id for the sleep-until-song-end wake
   const auddPauseTicksRef = useRef(0);        // interval ticks elapsed during the current sleep
+  // Back-off when nothing is matching (road noise, songs AudD doesn't know):
+  // consecutive sent clips with no usable match, and ticks skipped since the
+  // last capture. Saves the monthly AudD budget; any match resets it.
+  const auddMissStreakRef = useRef(0);
+  const auddBackoffTicksRef = useRef(0);
+  // One capture at a time: in a dead zone a request can hang, and stacked-up
+  // captures would all hit AudD at once when the signal comes back.
+  const auddBusyRef = useRef(false);
   const auddLastMatchRef = useRef(null);     // { title, artist } of the song we're sleeping through
   const auddAudioCtxRef = useRef(null);      // AudioContext backing the silence gate
   const auddAnalyserRef = useRef(null);      // AnalyserNode for RMS level measurement
@@ -563,6 +571,8 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
   const AUDD_END_BUFFER_MS = 12000;  // wake ~12s before the estimated song end
   const AUDD_WAKE_EVERY_TICKS = 8;   // during a sleep, do a wake-check every N interval ticks (~144s) to catch host skips (the "New song" button handles deliberate skips instantly)
   const AUDD_SILENCE_RMS = 0.015;    // clips whose average RMS is below this are treated as silence and not sent
+  const AUDD_BACKOFF_AFTER = 3;      // misses in a row before slowing down (every 2nd tick, ~36s)
+  const AUDD_BACKOFF_MORE = 6;       // misses in a row before slowing further (every 3rd tick, ~54s)
 
   const isAuddMode = room && room.musicSource === 'audd';
 
@@ -667,9 +677,21 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
       return;
     }
 
+    // Backing off after repeated misses: only every 2nd (or 3rd) tick captures.
+    if (kind === 'normal' && auddMissStreakRef.current >= AUDD_BACKOFF_AFTER) {
+      const every = auddMissStreakRef.current >= AUDD_BACKOFF_MORE ? 3 : 2;
+      auddBackoffTicksRef.current += 1;
+      if (auddBackoffTicksRef.current < every) return;
+      auddBackoffTicksRef.current = 0;
+    }
+
+    if (auddBusyRef.current) { auddDebug('… previous capture still running, skipping'); return; }
+
     // Emit + log + schedule the sleep for a confirmed match. Skips re-emitting
     // when it's the same song we're already tracking (e.g. we woke a touch early).
     const handleMatch = (result) => {
+      auddMissStreakRef.current = 0;
+      auddBackoffTicksRef.current = 0;
       const { title, artist } = result;
       const last = auddLastMatchRef.current;
       const sameAsLast = last && last.title === title && last.artist === artist;
@@ -700,6 +722,7 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
       }, sleepMs);
     };
 
+    auddBusyRef.current = true;
     try {
       const stream = auddStreamRef.current;
       if (!stream) { auddDebug('❌ No stream'); return; }
@@ -773,12 +796,22 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
       setAuddStatus('identifying');
 
       const arrayBuf = await blob.arrayBuffer();
-      const res = await fetch(`/api/audd/identify?${logQ}`, {
-        method: 'POST',
-        headers: { 'Content-Type': mimeType },
-        body: arrayBuf,
-      });
-      const data = await res.json();
+      // Give up after 30s (the server allows AudD 20s) so a bad-signal request
+      // can't hold the loop.
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const abortTimer = ctrl ? setTimeout(() => ctrl.abort(), 30000) : null;
+      let data;
+      try {
+        const res = await fetch(`/api/audd/identify?${logQ}`, {
+          method: 'POST',
+          headers: { 'Content-Type': mimeType },
+          body: arrayBuf,
+          signal: ctrl ? ctrl.signal : undefined,
+        });
+        data = await res.json();
+      } finally {
+        if (abortTimer) clearTimeout(abortTimer);
+      }
 
       if (!auddActiveRef.current) return;
 
@@ -815,9 +848,10 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
         handleMatch(result);
       } else {
         recordStat('nulls');
-        // Only the scheduled 'normal' capture retries. Silent clips never reach
-        // here (gated above), so a retry only ever follows a real-audio miss.
-        if (kind === 'normal') {
+        if (kind !== 'wake') auddMissStreakRef.current += 1;
+        // Only the scheduled 'normal' capture retries, and not while backing
+        // off. Silent clips never reach here, so a retry only follows a real-audio miss.
+        if (kind === 'normal' && auddMissStreakRef.current < AUDD_BACKOFF_AFTER) {
           auddDebug('🔍 No match — retrying in 3s');
           setAuddStatus('listening');
           setTimeout(() => captureAndIdentifyRef.current && captureAndIdentifyRef.current('retry'), AUDD_RETRY_MS);
@@ -830,6 +864,8 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
     } catch (err) {
       auddDebug(`❌ Error: ${err.message}`);
       if (auddActiveRef.current) setAuddStatus('listening');
+    } finally {
+      auddBusyRef.current = false;
     }
   }, [recordStat, computeSleepMs]); // eslint-disable-line
 
@@ -839,6 +875,8 @@ export default function GameScreen({ room, playerId, isHost, spotifyTokens, nowP
     auddPausedRef.current = false;
     auddPauseTicksRef.current = 0;
     auddLastMatchRef.current = null;
+    auddMissStreakRef.current = 0;
+    auddBackoffTicksRef.current = 0;
     auddDebug('⏭ Host: new song — capturing now');
     if (captureAndIdentifyRef.current) captureAndIdentifyRef.current('normal');
   }, []);
