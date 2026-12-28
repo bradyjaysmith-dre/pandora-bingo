@@ -101,13 +101,17 @@ Same file and format, `type` field distinguishes events. No names (see §6).
 - `room_created`: mode, theme, music source, settings
 - `game_started`: trigger (`timer` / `all-ready` / `host`), player count, swap-window length used
 - `player_joined` / `player_rejoined` / `player_left` / `player_disconnected`: anonymous player id, phase, players now in the room
-- `square_swapped`: count per player during the swap window (not which songs)
+- `square_swapped`: per player during the swap window, with the song taken `out` and put `in` (added 2026-12-27)
+- `picks_submitted` (added 2026-12-27): every pick-mode submission, picks trimmed to name + id, plus backups/guesses/gongs where the mode has them
+- `pick_results` (added 2026-12-27): at game end, per player, which main picks came up
 - `song_called`: source (`audd` / `manual` / `spotify`), song id, on-list or off-list, minutes since start
 - `host_manual_mark` / `host_unmark`: the host correcting the app (strongest "detection failed / was wrong" signal)
 - `bingo`: place, minutes since start, songs called so far
 - `game_ended`: duration, songs called, on-list %, bingos, players at start vs end (drop-off)
 - `room_reset`: **with the new theme** (today's gap)
 - `feedback_sent`: just the fact and the screen it came from (the text stays in `feedback.json`)
+
+**Long-term pick totals (added 2026-12-27):** the raw events above are pruned after 90 days, so `server/pickStats.js` also keeps running totals in `pick-stats.json` on the volume (never pruned; grows with distinct artists/songs, not games). Per artist and mode: picked, hit, played, backup, gonged, guessed. Per Bingo song: on cards, played, swapped in/out, added. No player ids or names; free-typed Bingo squares in song themes are left out. Download with `GET /api/admin/pick-stats` (same `ADMIN_TOKEN`); report with `node scripts/pick-stats.js --fetch`.
 
 ---
 

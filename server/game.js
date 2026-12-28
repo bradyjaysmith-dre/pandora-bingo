@@ -702,9 +702,10 @@ function swapBingoSquare(code, playerId, index, songId) {
   if (!room.bingoSongs.some(s => s.id === songId)) return { error: 'Unknown song' };
   if (p.card.includes(songId)) return { error: 'That song is already on your card' };
   if (bingoCalledIds(room).has(songId)) return { error: 'That song already played' };
+  const removed = p.card[i];
   p.card[i] = songId;
   if (room.phase === 'playing') recalcBingo(room);
-  return { room };
+  return { room, removed };
 }
 
 // "I'm happy with my card": closes this player's swap time and, during the
@@ -839,9 +840,10 @@ function customBingoSquare(code, playerId, index, title, artist) {
   if (r.error) return r;
   if (p.card.includes(r.song.id)) return { error: 'That song is already on your card' };
   if (bingoCalledIds(room).has(r.song.id)) return { error: 'That song already played' };
+  const removed = p.card[i];
   p.card[i] = r.song.id;
   if (room.phase === 'playing') recalcBingo(room);
-  return { room, song: r.song, existed: r.existed };
+  return { room, song: r.song, existed: r.existed, removed };
 }
 
 // Advanced setup: close everyone's swap time and let the host prepare the
@@ -870,5 +872,6 @@ module.exports = {
   swapBingoSquare, bingoReady, unmarkBingoSong,
   matchBingoSong, matchBingoSongs, hostAddBingoSong, hostRemoveBingoSong, newBingoCard, customBingoSquare, lockBingoCards,
   listBingoThemes: bingoPools.listThemes,
+  songMatchesPick,
   _bingo: { BINGO_LINES, BINGO_CENTER, bingoLine },
 };
