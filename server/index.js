@@ -14,6 +14,7 @@ const lb = require('./leaderboard');
 const feedback = require('./feedback');
 const { getDynamicPool } = require('./dynamic-songs');
 const eventLog = require('./eventLog');
+const pickStats = require('./pickStats');
 
 const app = express();
 const PORT = process.env.PORT || 3009;
@@ -249,6 +250,11 @@ app.get('/api/admin/logs', (req, res) => {
   const file = eventLog.dayFile(String(req.query.day));
   if (!file) return res.status(404).json({ error: 'No log for that day' });
   res.type('application/x-ndjson').sendFile(file);
+});
+
+app.get('/api/admin/pick-stats', (req, res) => {
+  if (!adminOk(req)) return res.status(404).end();
+  res.json(pickStats.get());
 });
 
 app.get('/api/leaderboard', (req, res) => {
@@ -562,6 +568,7 @@ io.on('connection', (socket) => {
     const { roomCode, playerId } = socket.data;
     const result = game.submitPicks(roomCode, playerId, picks);
     if (result.error) { socket.emit('error', { message: result.error }); return; }
+    logPicksSubmitted(result.room, playerId, { picks });
     socket.emit('picks:confirmed');
     io.to(roomCode).emit('lobby:updated', { room: result.room });
     checkAllConfirmedAndStart(roomCode);
@@ -572,6 +579,7 @@ io.on('connection', (socket) => {
     const { roomCode, playerId } = socket.data;
     const result = game.submitNewlywedPicks(roomCode, playerId, { mains, backups, guesses });
     if (result.error) { socket.emit('error', { message: result.error }); return; }
+    logPicksSubmitted(result.room, playerId, { picks: mains, backups, guesses });
     socket.emit('picks:confirmed');
     io.to(roomCode).emit('lobby:updated', { room: result.room });
     checkAllConfirmedAndStart(roomCode);
@@ -582,6 +590,7 @@ io.on('connection', (socket) => {
     const { roomCode, playerId } = socket.data;
     const result = game.submitGongShowPicks(roomCode, playerId, { mains, gongs });
     if (result.error) { socket.emit('error', { message: result.error }); return; }
+    logPicksSubmitted(result.room, playerId, { picks: mains, gongs });
     socket.emit('picks:confirmed');
     io.to(roomCode).emit('lobby:updated', { room: result.room });
     checkAllConfirmedAndStart(roomCode);
@@ -592,7 +601,9 @@ io.on('connection', (socket) => {
     const { roomCode, playerId } = socket.data;
     const result = game.swapBingoSquare(roomCode, playerId, index, songId);
     if (result.error) { socket.emit('error', { message: result.error }); return; }
-    eventLog.log('square_swapped', { ...eventLog.roomFields(result.room), player: eventLog.playerTag(playerId), phase: result.room.phase });
+    eventLog.log('square_swapped', { ...eventLog.roomFields(result.room), player: eventLog.playerTag(playerId), phase: result.room.phase,
+      out: bingoSongLabel(result.room, result.removed), in: bingoSongLabel(result.room, songId) });
+    pickStats.recordBingoSwap(result.room, result.removed, songId);
     io.to(roomCode).emit('game:updated', { room: result.room });
   });
 
@@ -634,7 +645,10 @@ io.on('connection', (socket) => {
     const result = game.hostAddBingoSong(roomCode, title, artist);
     if (result.error) { socket.emit('error', { message: result.error }); return; }
     emitRoom(result.room);
-    if (!result.existed) eventLog.log('pool_song_added', { ...eventLog.roomFields(result.room), by: 'host', title: result.song.title, artist: result.song.artist });
+    if (!result.existed) {
+      eventLog.log('pool_song_added', { ...eventLog.roomFields(result.room), by: 'host', title: result.song.title, artist: result.song.artist });
+      pickStats.recordBingoAdded(result.room, result.song);
+    }
   });
 
   wrapHandler(io, socket, 'host:bingo_remove_song', ({ songId } = {}) => {
@@ -659,7 +673,10 @@ io.on('connection', (socket) => {
     if (result.error) { socket.emit('error', { message: result.error }); return; }
     io.to(roomCode).emit('game:updated', { room: result.room });
     eventLog.log('custom_square', { ...eventLog.roomFields(result.room), player: eventLog.playerTag(playerId),
-      title: result.song.title, artist: result.song.artist, newToPool: !result.existed });
+      title: result.song.title, artist: result.song.artist, newToPool: !result.existed,
+      out: bingoSongLabel(result.room, result.removed) });
+    pickStats.recordBingoSwap(result.room, result.removed, result.song.id);
+    if (!result.existed) pickStats.recordBingoAdded(result.room, result.song);
   });
 
   wrapHandler(io, socket, 'host:bingo_lock_cards', () => {
@@ -942,8 +959,38 @@ function logSongCalled(roomCode, result, source, title, artist) {
   }
 }
 
+// Raw pick record, one line per player per submission (names left out; picks
+// trimmed to name + id). Roll-up totals are added at game end (pickStats).
+function logPicksSubmitted(room, playerId, lists) {
+  if (!room) return;
+  const fields = {};
+  Object.entries(lists).forEach(([k, v]) => { if (Array.isArray(v)) fields[k] = pickStats.slimPicks(v); });
+  eventLog.log('picks_submitted', {
+    ...eventLog.roomFields(room), player: eventLog.playerTag(playerId),
+    playlistSeeded: !!room.playlistId, ...fields,
+  });
+}
+
+function bingoSongLabel(room, id) {
+  const s = id && (room.bingoSongs || []).find(x => x.id === id);
+  return s ? { id: s.id, title: s.title, artist: s.artist } : null;
+}
+
 function logGameEnded(room, reason) {
   if (!room) return;
+  const matches = (song, pick) => game.songMatchesPick(song, pick, room.pickMode);
+  if (room.gameMode !== 'bingo') {
+    const played = room.playedSongs || [];
+    eventLog.log('pick_results', {
+      ...eventLog.roomFields(room),
+      players: room.players.filter(p => p.confirmed && (p.picks || []).length).map(p => ({
+        player: eventLog.playerTag(p.id),
+        hits: pickStats.slimPicks(p.picks).filter(pk => played.some(s => matches(s, pk))).map(pk => pk.name),
+        picked: (p.picks || []).length,
+      })),
+    });
+  }
+  pickStats.recordGame(room, eventLog.gameId(room.code), matches);
   const played = room.playedSongs || [];
   eventLog.log('game_ended', {
     ...eventLog.roomFields(room), reason,

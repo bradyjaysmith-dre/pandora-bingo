@@ -8,6 +8,8 @@ server/.env
 server/leaderboard.json
 server/feedback.json
 server/song-cache.json
+server/pick-stats.json
+server/pick-stats.json.tmp
 server/audd-usage.json
 client/server/.env
 
