@@ -1,0 +1,3 @@
+# Keep shell scripts with Unix line endings, even on Windows checkouts,
+# so `bash start.sh` works in Git Bash / WSL.
+*.sh text eol=lf
