@@ -597,3 +597,10 @@ On `feature/pick-stats`. Dre's ask: record what players choose in every mode whe
 - **Verified:** scripted socket test against a local server (standard, gong show, newlywed, Bingo classic swap, Bingo advanced host-add + custom square + typed square): totals and log lines checked by hand, typed text confirmed absent from the totals; SIGTERM flushed the file and the server still exited (143); matcher tests pass; client build green.
 - **NOT verified:** party and DJ battle weren't run in the script (same `player:picks` path as standard); not run on Railway yet. Nothing on the phone changes.
 - **Next:** after a few game nights, run the report and use it for the curated Bingo playlist Dre is planning.
+
+### 2026-12-31 — Onboarding doc for Chad (Dre, with Claude)
+On `docs/chad-onboarding`. Chad (GitHub `chillyc76`) is now a write collaborator; this gives him what he needs to clone, run and open PRs from his own laptop with his own Claude Code.
+- **New `CONTRIBUTING.md`:** tools to install (Node 22, gh, Claude Code), clone + `npm run install:all`, `server/.env` setup, which keys he can get himself (his own AudD key, his own Spotify developer app) vs. what only Dre can do (add his Spotify email to Dre's app's User Management for Spotify on the live site; share Dre's AudD key if he'd rather not get one), running with `start.sh` or two terminals, phone-testing caveats (mic needs HTTPS or localhost; connect Spotify from the laptop's browser), and the branch + PR workflow from `CLAUDE.md`.
+- **New `server/.env.example`:** every variable the server reads, names and descriptions only, no real values. README setup section now points to both.
+- **Verified:** the backend boots and serves `/api/leaderboard` with only `.env.example` copied in (no keys); a request from an origin outside the CORS allowlist (as Chad's own LAN/Tailscale address would be) still gets a 200, so his phone can reach his local copy through the Vite proxy. Docs only, no code changed.
+- **NOT verified:** a real fresh clone on Chad's machine (OS unknown; `start.sh` uses `fuser` and may need the two-terminal fallback on macOS/Windows).
