@@ -1,172 +1,416 @@
-# Getting started on Pandora Bingo
+# Getting started on Pandora Bingo (Windows)
 
-For a new collaborator (written for Chad) who's setting up on their own
-computer with their own Claude Code. You can hand this whole file to Claude
-and say "set me up". It can do every step except making accounts and keys.
+This guide is for a new collaborator (written for Chad) setting up on a
+**Windows** computer, with no programming setup experience needed. Do the
+parts in order. Each part says what it's for, then gives the steps.
 
-The rules both people's Claudes follow (branches, PRs, testing, handoffs) are
-in [`CLAUDE.md`](./CLAUDE.md). Status and the plan are in
-[`DEV_PLAN_pandora-bingo.md`](./DEV_PLAN_pandora-bingo.md).
+**Once Claude Code is installed (Part 4), it can do the rest for you.** You
+can open Claude in the project folder and say: *"Read CONTRIBUTING.md and help
+me finish setting up."* It will run the commands and explain each one. You
+still have to create accounts and click through installers yourself.
+
+How to read the commands below:
+- Each grey box is **one command**. Copy it, paste it into the window named
+  in the step, and press **Enter**.
+- Wait for each command to finish (the cursor comes back) before the next.
+- A window that says "PowerShell" is fine for everything in this guide.
+  To open one: press the **Windows key**, type `PowerShell`, press **Enter**.
 
 ---
 
-## 1. What you need installed
+## Part 1. Accounts you need (about 10 minutes)
 
-| Tool | Version | Notes |
-| --- | --- | --- |
-| **git** | any recent | |
-| **Node.js** | **22 LTS** (18+ works) | Dre runs v22. [nvm](https://github.com/nvm-sh/nvm) makes switching easy: `nvm install 22` |
-| **npm** | comes with Node | |
-| **GitHub CLI** (`gh`) | any recent | For opening PRs. Run `gh auth login` once. |
-| **Claude Code** | latest | Run it from inside the repo folder so it picks up `CLAUDE.md`. |
+1. **GitHub account.** Sign up at <https://github.com/signup> if you don't have
+   one. (Chad: yours is `chillyc76`.)
+2. **Accept the invite** to the project. Dre added you as a collaborator;
+   GitHub emailed you an invite. Open it and click **Accept**. You can also
+   accept it at <https://github.com/bradyjaysmith-dre/pandora-bingo/invitations>.
+3. **Claude account** with a paid plan (Pro or Max) at <https://claude.ai>.
+   Claude Code needs one of those plans.
 
-No database, Docker, or Python needed. Game state lives in memory, and the
-few saved files are plain JSON.
+---
 
-## 2. Get the code
+## Part 2. Install Git (the tool that tracks changes)
 
-You need write access to `bradyjaysmith-dre/pandora-bingo` (Dre adds you as
-a collaborator, then you accept the email invite). Then:
+1. Open PowerShell (Windows key, type `PowerShell`, Enter).
+2. Install Git:
 
-```bash
-git clone git@github.com:bradyjaysmith-dre/pandora-bingo.git
-# or, without an SSH key set up on GitHub:
-# gh repo clone bradyjaysmith-dre/pandora-bingo
-cd pandora-bingo
-npm run install:all      # installs server/ and client/ dependencies
+   ```powershell
+   winget install --id Git.Git -e --source winget
+   ```
+
+   If `winget` isn't recognised, download the installer from
+   <https://git-scm.com/download/win> instead and run it. **Keep every option at
+   its default**; just click Next until it finishes.
+3. **Close PowerShell and open a new one** (new installs only show up in new
+   windows).
+4. Check it worked. This should print a version number:
+
+   ```powershell
+   git --version
+   ```
+
+5. Tell Git your name (replace with your own, keep the quotes):
+
+   ```powershell
+   git config --global user.name "Your Name"
+   ```
+
+6. Tell Git your email. Use the same email as your GitHub account:
+
+   ```powershell
+   git config --global user.email "you@example.com"
+   ```
+
+---
+
+## Part 3. Install Node.js (runs the app) and the GitHub CLI
+
+1. Go to <https://nodejs.org/en/download>.
+2. Pick **version 22** (the "v22.x" LTS line, which is what Dre uses), choose
+   **Windows Installer (.msi)**, download and run it. Keep the defaults. If it
+   offers to install "Tools for Native Modules", you can leave that unticked.
+3. Install the GitHub CLI (lets you sign in to GitHub and open pull requests
+   from the command line):
+
+   ```powershell
+   winget install --id GitHub.cli -e --source winget
+   ```
+
+   (Without winget: download from <https://cli.github.com> and run it.)
+4. **Close PowerShell and open a new one.**
+5. Check Node. It should print `v22.` something:
+
+   ```powershell
+   node --version
+   ```
+
+6. Sign in to GitHub:
+
+   ```powershell
+   gh auth login
+   ```
+
+   Answer the questions with the arrow keys and Enter:
+   - Where do you use GitHub? → **GitHub.com**
+   - Preferred protocol? → **HTTPS**
+   - Authenticate Git with your GitHub credentials? → **Yes**
+   - How would you like to authenticate? → **Login with a web browser**
+
+   It shows a one-time code. Press Enter, paste the code in the browser page
+   that opens, and approve.
+
+---
+
+## Part 4. Install Claude Code
+
+1. In PowerShell, run:
+
+   ```powershell
+   irm https://claude.ai/install.ps1 | iex
+   ```
+
+   (If that fails, follow the Windows steps at
+   <https://docs.claude.com/en/docs/claude-code/setup>.)
+2. Close PowerShell and open a new one.
+3. Check it installed:
+
+   ```powershell
+   claude --version
+   ```
+
+You'll start Claude in Part 6, after the project is downloaded. The first time
+it runs, it opens a browser to log in with your Claude account.
+
+---
+
+## Part 5. Download the project
+
+1. Go to your home folder:
+
+   ```powershell
+   cd $HOME
+   ```
+
+2. Make a folder for projects (skip if you already have one):
+
+   ```powershell
+   mkdir projects
+   ```
+
+3. Go into it:
+
+   ```powershell
+   cd projects
+   ```
+
+4. Download (clone) the project:
+
+   ```powershell
+   gh repo clone bradyjaysmith-dre/pandora-bingo
+   ```
+
+5. Go into the project folder. **Every command from here on runs inside this
+   folder**:
+
+   ```powershell
+   cd pandora-bingo
+   ```
+
+6. Install the app's building blocks (takes a minute or two; warnings are
+   normal):
+
+   ```powershell
+   npm run install:all
+   ```
+
+   If PowerShell says *"running scripts is disabled on this system"*, run this
+   once, answer **Y**, then retry the line above:
+
+   ```powershell
+   Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+   ```
+
+7. Create your settings file by copying the template:
+
+   ```powershell
+   Copy-Item server\.env.example server\.env
+   ```
+
+   **The app works with this file left as-is.** Without keys it uses Manual
+   "mark as played" mode, which is enough for most work. See Part 9 to add
+   keys later.
+
+---
+
+## Part 6. Run the app
+
+The app has two halves that run at the same time, each in its own window:
+the **server** (game logic) and the **client** (the web page).
+
+1. In your current PowerShell window (inside `pandora-bingo`), start the
+   server:
+
+   ```powershell
+   npm run server
+   ```
+
+   When it says `Pandora Bingo server running on port 3009`, it's up. Leave
+   this window open.
+   If Windows asks whether to allow Node.js on networks, tick **Private
+   networks** and click **Allow** (that's what lets your phone connect later).
+2. Open a **second** PowerShell window and go to the project folder:
+
+   ```powershell
+   cd $HOME\projects\pandora-bingo
+   ```
+
+3. Start the client:
+
+   ```powershell
+   npm run client
+   ```
+
+4. Open <http://localhost:5174> in your web browser. You should see the game.
+   Changes you make to the code show up after saving (refresh the page if
+   needed; restart the server window for server changes).
+5. **To stop:** click into each window and press **Ctrl + C**. If it asks
+   "Terminate batch job (Y/N)?", type **Y** and press Enter.
+
+Next time, you only need Part 6: two windows, `npm run server` in one,
+`npm run client` in the other.
+
+### Start Claude Code
+
+Open a third PowerShell window and run these two commands:
+
+```powershell
+cd $HOME\projects\pandora-bingo
 ```
 
-## 3. Settings file (`server/.env`)
-
-```bash
-cp server/.env.example server/.env
+```powershell
+claude
 ```
 
-**The app runs with this file left blank.** With no keys it uses Manual
-"mark as played" mode, which is enough for most UI and game-logic work. Add
-keys only when you need the feature they unlock. Every variable is explained
-in [`server/.env.example`](./server/.env.example).
+Claude reads the project's `CLAUDE.md` automatically, which tells it how
+Dre and you work together. A good first message: *"I'm Chad, I'm new. Read
+CONTRIBUTING.md and DEV_PLAN_pandora-bingo.md and tell me where things
+stand."*
 
-`server/.env` is gitignored. Never commit it, paste it into an issue or PR,
-or send keys by chat or email. Share keys through a password manager.
+### Linux-only files you can ignore
 
-### Which keys, and where they come from
+- **`start.sh`** is Dre's one-command launcher for Linux. On Windows use the
+  two windows above instead (`npm run dev` calls `start.sh`, so skip that one
+  too).
+- **`archive.sh`** is Dre's personal snapshot script. Not needed.
+- Some docs mention paths like `/tmp/pandora.log` or `~/projects/...`. Those
+  are Dre's Linux paths. Yours is `C:\Users\<you>\projects\pandora-bingo`.
 
-| Variable | Needed for | Where to get it |
-| --- | --- | --- |
-| `AUDD_API_KEY` | Mic song recognition (the main music source) | **Get your own** at [audd.io](https://audd.io): free keyless mode works for a couple of tries a day; the paid Starter tier is about $5/month. Using your own key keeps your testing from using up production's monthly quota, which Dre pays for. If you'd rather use Dre's, ask him to share it via the password manager. |
-| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Spotify music source (family-only, never public) | **Make your own** Spotify developer app (steps below). Free, takes 5 minutes. |
-| `SPOTIFY_REDIRECT_URI` | Spotify login | Leave as `http://127.0.0.1:3009/auth/spotify/callback`. |
-| `ADMIN_TOKEN`, `FEEDBACK_ADMIN_KEY` | Admin log / feedback pages | Optional. Locally, make up any random string. |
+---
 
-You **don't** need Railway access to develop. Production deploys
-automatically when a PR is merged into `main`.
+## Part 7. Making a change: branch, then pull request
 
-### Making your own Spotify developer app (optional)
+**The most important rule: `main` is the live game.** Anything that lands on
+`main` goes straight to <https://pandora-bingo.up.railway.app> within minutes,
+and restarts the server, which ends any games in progress. So nobody changes
+`main` directly. Instead:
 
-1. Go to <https://developer.spotify.com/dashboard>, log in with your Spotify
-   account, and click **Create app**.
-2. Any name and description. **Redirect URI:**
-   `http://127.0.0.1:3009/auth/spotify/callback` (exactly that, with
-   `127.0.0.1`, not `localhost`). Tick **Web API**.
-3. Open the app's **Settings** and copy the Client ID and Client secret into
-   `server/.env`.
-4. New apps are in Development mode, which only lets listed accounts log in.
-   As the owner you're allowed. To let someone else connect their Spotify to
-   your local copy, add them under **User Management**.
+- you make a **branch** (your own copy to work on),
+- you open a **pull request** ("PR": a request to add your branch to `main`),
+- the other person looks it over and approves, then it's merged.
 
-Skipping or controlling songs from the app needs Spotify Premium.
+**Easiest way: ask Claude.** Say *"start a branch for X"*, and when you're done,
+*"commit this and open a PR"*. Claude does the git commands and explains
+them. The commands below are what it runs, so you know what's happening.
 
-**Spotify on the live site** (`pandora-bingo.up.railway.app`) uses **Dre's**
-Spotify app, not yours. To host a live game with Spotify, Dre has to add your
-Spotify account's email to his app's User Management list.
+1. Start from the latest version of `main`:
 
-## 4. Run it
+   ```powershell
+   git checkout main
+   ```
 
-```bash
-bash start.sh          # backend on :3009, Vite dev server on :5174
-bash start.sh logs     # follow the log
-bash start.sh stop     # stop both
-```
+   ```powershell
+   git pull
+   ```
 
-Open <http://localhost:5174>. Code changes reload automatically (frontend
-instantly, backend on restart).
+2. Make a branch. Name it `feature/` or `fix/` plus a short description:
 
-**If `start.sh` doesn't work on your system** (it's written for Linux/macOS;
-on Windows use WSL or Git Bash), run the two halves in two terminals instead:
+   ```powershell
+   git checkout -b feature/my-change
+   ```
 
-```bash
-cd server && node index.js            # terminal 1
-cd client && npx vite                 # terminal 2
-```
+3. Make your changes and test them (Part 6).
+4. See what changed:
 
-Before opening a PR, make sure the production build passes:
+   ```powershell
+   git status
+   ```
 
-```bash
-npm run build
-```
+5. Add the specific files you changed, by name (never `git add .` without
+   checking `git status` first, so nothing private sneaks in):
 
-There are no automated tests. A passing build is required but not enough:
-see "Testing on a phone".
+   ```powershell
+   git add client/src/components/HomeScreen.jsx
+   ```
 
-## 5. Testing on a phone
+6. Save a snapshot (a "commit") with a short note:
+
+   ```powershell
+   git commit -m "Describe what you changed"
+   ```
+
+7. Upload your branch to GitHub:
+
+   ```powershell
+   git push -u origin feature/my-change
+   ```
+
+8. Open the pull request. It asks for a title and description: say what you
+   changed, how you tested it, and what still needs testing on a phone:
+
+   ```powershell
+   gh pr create
+   ```
+
+9. Send Dre the link it prints. **Don't merge your own PR** unless you've
+   both agreed to. Dre merges after reviewing.
+
+At the end of each session, also add a dated note to the bottom of the
+**Delivery Log** in `DEV_PLAN_pandora-bingo.md` (who, what you did, how you
+tested it, what's next). Claude knows to do this.
+
+**Never** use `git push --force`, `git reset --hard`, or delete someone else's
+branch. If git ever seems to need one of those, stop and message Dre.
+
+---
+
+## Part 8. Testing on your phone
 
 This is a phone-first game, and many bugs only show up on a real phone.
 
-- **Same Wi-Fi or Tailscale:** find your computer's address (`ip addr`,
-  `ifconfig`, or the Tailscale app) and open `http://<that-address>:5174` on
-  your phone.
-- **The mic only works over HTTPS or on `localhost`.** Browsers block the
-  microphone on a plain `http://192.168...` address, so AudD mic detection
-  can't be tested on a phone against your local copy. Test mic features on
-  the laptop's own browser at `http://localhost:5174`, or on the live site
-  after a merge. Manual mode and everything else works fine from the phone.
-- **Connect Spotify from the computer's own browser,** not the phone,
-  because the login redirect returns to `127.0.0.1`.
-- If the app looks tiny or desktop-width on an Android phone, Chrome's
-  per-site "Request desktop site" is on. See `README_pandora-bingo.md` →
-  PWA Troubleshooting.
+1. Have the app running (Part 6). Your phone must be on the **same Wi-Fi**
+   as your computer (or both on Tailscale).
+2. Find your computer's address:
 
-Saved data from local games (`leaderboard.json`, `feedback.json`,
-`pick-stats.json`, `audd-usage.json`, `logs/`) is written into `server/` and
-is gitignored.
+   ```powershell
+   ipconfig
+   ```
 
-## 6. How we work: branches and pull requests
+   Look for **IPv4 Address** under your Wi-Fi adapter, like `192.168.1.23`.
+3. On your phone's browser, open `http://<that address>:5174`, for example
+   `http://192.168.1.23:5174`.
 
-**`main` is live.** Every push to `main` deploys to production on Railway
-and restarts the server, which ends any games in progress. So:
+Good to know:
+- If the phone can't connect, the Windows firewall is the usual cause. Make
+  sure Node.js was allowed on **Private networks** (Part 6) and that your
+  Wi-Fi is set to *Private* in Windows network settings.
+- **The microphone only works on `https://` sites or on `localhost`.** So
+  song recognition by mic won't work on the phone against your computer.
+  Test mic features in your computer's own browser at `http://localhost:5174`,
+  or on the live site after a merge. Everything else works from the phone.
+- If the app looks tiny or desktop-sized on an Android phone, Chrome's
+  "Request desktop site" setting is on for this site. See
+  `README_pandora-bingo.md` → PWA Troubleshooting.
 
-1. **Start of session:** `git checkout main && git pull`. Read
-   `DEV_PLAN_pandora-bingo.md`. Check `gh pr list` / `gh issue list` to see
-   what the other person is working on.
-2. **Make a branch** for each piece of work: `feature/<short-name>` or
-   `fix/<short-name>`.
-3. **Commit small and often** on that branch. Before `git add`, check
-   `git status` and add specific files. Never `git add -A` / `git add .`
-   without looking first.
-4. **Push the branch and open a PR** (`gh pr create`). Say what changed, how
-   you checked it (build, phone, etc.), and what still needs a phone test.
-5. **The other person reviews and approves**, then it's merged. Don't merge
-   your own PR unless you've agreed to.
-6. **End of session:** append a dated entry to the bottom of the DEV_PLAN
-   **Delivery Log** (who, what shipped, how it was checked, what's next),
-   commit, and push the branch.
+---
 
-Never force-push, `git reset --hard`, rebase a shared branch, or delete the
-other person's branch. If git seems to need one of those, stop and talk it
-over.
+## Part 9. Optional keys (add later, only if you need them)
 
-## 7. Where things are
+Keys go in `server\.env` (open it in any text editor, such as Notepad or VS
+Code). Every setting is explained inside `server\.env.example`. After editing,
+stop and restart the server window.
+
+**Never put keys in a commit, a PR, an issue, or a chat/email.** `server\.env`
+is already set up so git ignores it. Share keys only through a password
+manager.
+
+| Setting | What it unlocks | Where to get it |
+| --- | --- | --- |
+| `AUDD_API_KEY` | Song recognition by microphone | **Get your own** at <https://audd.io>. Without a key you get a couple of free tries a day; the paid tier is about $5/month. Your own key keeps your testing from using up the live game's monthly allowance, which Dre pays for. Or ask Dre to share his through the password manager. |
+| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Spotify as a music source (family games only, never public) | **Make your own** free Spotify developer app (steps below). |
+| `ADMIN_TOKEN`, `FEEDBACK_ADMIN_KEY` | Admin pages | Not needed. Locally, make up any random text if you want them. |
+
+You **don't** need access to Railway (the hosting site). Merged PRs deploy
+automatically.
+
+### Your own Spotify developer app
+
+1. Go to <https://developer.spotify.com/dashboard>, log in with your Spotify
+   account, and click **Create app**.
+2. Any name and description. For **Redirect URI** enter exactly:
+   `http://127.0.0.1:3009/auth/spotify/callback`
+   (with `127.0.0.1`, not `localhost`). Tick **Web API**. Save.
+3. Open the app's **Settings**, copy the **Client ID** and **Client secret**
+   into `server\.env`.
+4. Connect Spotify from your computer's browser, not your phone (the login
+   returns to `127.0.0.1`, which only means "this computer").
+5. Skipping or controlling songs from the app needs Spotify Premium.
+
+**Spotify on the live site** uses Dre's Spotify app, not yours. To host a
+live game with Spotify, send Dre the email address of your Spotify account so
+he can add it to his app's allowed-users list.
+
+---
+
+## Where things are in the code
 
 | Path | What |
 | --- | --- |
-| `server/index.js` | Express + Socket.io server, all routes and socket events |
-| `server/game.js` | Game rules, modes, scoring, matching |
-| `server/audd.js`, `server/audd-usage.js` | AudD recognition proxy and monthly budget guard |
-| `server/spotify.js` | Spotify OAuth and polling |
-| `server/bingo-pools.js` | Bingo Night theme song pools |
-| `client/src/App.jsx` | Top-level client screens |
+| `server/index.js` | Server: all web routes and real-time game events |
+| `server/game.js` | Game rules, modes, scoring, song matching |
+| `server/audd.js`, `server/audd-usage.js` | Mic song recognition and its monthly budget |
+| `server/spotify.js` | Spotify login and now-playing |
+| `server/bingo-pools.js` | Bingo Night theme song lists |
+| `client/src/App.jsx` | Top level of the web page |
 | `client/src/components/` | Screens: Home, Lobby, Pick, Game, End, BingoNight |
-| `client/src/theme.css`, `client/src/theme.js` | Skins and colour tokens |
+| `client/src/theme.css`, `client/src/theme.js` | Colours and skins |
+| `CLAUDE.md` | Rules both people's Claudes follow |
+| `DEV_PLAN_pandora-bingo.md` | Status, plan, and the Delivery Log |
 | `pandora-bingo-CLAUDE.md` | Architecture notes and known issues |
-| `README_pandora-bingo.md` | Features, game rules, changelog |
+| `README_pandora-bingo.md` | Features, game rules, history |
+
+Before opening a PR, Claude should also check the production build passes:
+
+```powershell
+npm run build
+```

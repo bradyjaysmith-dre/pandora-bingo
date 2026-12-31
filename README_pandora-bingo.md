@@ -107,7 +107,7 @@ npm run install:all
 
 ### 3. Environment variables
 
-> New collaborator? Start with [`CONTRIBUTING.md`](./CONTRIBUTING.md): full setup, where each key comes from, and the branch + PR workflow.
+> New collaborator? Start with [`CONTRIBUTING.md`](./CONTRIBUTING.md): step-by-step Windows setup, where each key comes from, and the branch + PR workflow.
 
 Copy the template: `cp server/.env.example server/.env` (every variable is described in [`server/.env.example`](./server/.env.example); all are optional for local dev). The main ones:
 ```
