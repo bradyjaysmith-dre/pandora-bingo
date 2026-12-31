@@ -18,15 +18,15 @@ How to read the commands below:
 
 ---
 
-## Part 1. Accounts you need (about 10 minutes)
+## Part 1. Accounts (already done for Chad)
 
-1. **GitHub account.** Sign up at <https://github.com/signup> if you don't have
-   one. (Chad: yours is `chillyc76`.)
-2. **Accept the invite** to the project. Dre added you as a collaborator;
-   GitHub emailed you an invite. Open it and click **Accept**. You can also
-   accept it at <https://github.com/bradyjaysmith-dre/pandora-bingo/invitations>.
-3. **Claude account** with a paid plan (Pro or Max) at <https://claude.ai>.
-   Claude Code needs one of those plans.
+Nothing to do here, just know what you'll sign in with later:
+
+- **GitHub:** your account `chillyc76` is already a collaborator on the
+  project, so you can upload changes to it.
+- **Claude:** your paid Claude account is what Claude Code signs in with.
+- **Spotify:** Dre has added your Spotify account to the game's Spotify app,
+  so you can connect Spotify on the live site and on your own computer.
 
 ---
 
@@ -39,6 +39,7 @@ How to read the commands below:
    winget install --id Git.Git -e --source winget
    ```
 
+   If it asks you to agree to terms, type **Y** and press Enter.
    If `winget` isn't recognised, download the installer from
    <https://git-scm.com/download/win> instead and run it. **Keep every option at
    its default**; just click Next until it finishes.
@@ -111,7 +112,7 @@ How to read the commands below:
    ```
 
    (If that fails, follow the Windows steps at
-   <https://docs.claude.com/en/docs/claude-code/setup>.)
+   <https://code.claude.com/docs/en/setup>.)
 2. Close PowerShell and open a new one.
 3. Check it installed:
 
@@ -120,7 +121,7 @@ How to read the commands below:
    ```
 
 You'll start Claude in Part 6, after the project is downloaded. The first time
-it runs, it opens a browser to log in with your Claude account.
+it runs, it opens a browser: log in with your paid Claude account.
 
 ---
 
@@ -367,28 +368,35 @@ manager.
 | Setting | What it unlocks | Where to get it |
 | --- | --- | --- |
 | `AUDD_API_KEY` | Song recognition by microphone | **Get your own** at <https://audd.io>. Without a key you get a couple of free tries a day; the paid tier is about $5/month. Your own key keeps your testing from using up the live game's monthly allowance, which Dre pays for. Or ask Dre to share his through the password manager. |
-| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Spotify as a music source (family games only, never public) | **Make your own** free Spotify developer app (steps below). |
+| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Spotify as a music source (family games only, never public) | **From Dre**, through the password manager. These belong to the game's Spotify app, which already allows your Spotify account. |
 | `ADMIN_TOKEN`, `FEEDBACK_ADMIN_KEY` | Admin pages | Not needed. Locally, make up any random text if you want them. |
 
 You **don't** need access to Railway (the hosting site). Merged PRs deploy
 automatically.
 
-### Your own Spotify developer app
+### Using Spotify on your computer
 
-1. Go to <https://developer.spotify.com/dashboard>, log in with your Spotify
-   account, and click **Create app**.
-2. Any name and description. For **Redirect URI** enter exactly:
-   `http://127.0.0.1:3009/auth/spotify/callback`
-   (with `127.0.0.1`, not `localhost`). Tick **Web API**. Save.
-3. Open the app's **Settings**, copy the **Client ID** and **Client secret**
-   into `server\.env`.
-4. Connect Spotify from your computer's browser, not your phone (the login
-   returns to `127.0.0.1`, which only means "this computer").
-5. Skipping or controlling songs from the app needs Spotify Premium.
+1. Put the two Spotify values from Dre into `server\.env`. Leave
+   `SPOTIFY_REDIRECT_URI` as it is.
+2. Spotify's login always sends you back to `http://127.0.0.1:3009`, the
+   server's own address, not the `5174` page you normally use. That address
+   shows the **built** version of the app, so build it first:
 
-**Spotify on the live site** uses Dre's Spotify app, not yours. To host a
-live game with Spotify, send Dre the email address of your Spotify account so
-he can add it to his app's allowed-users list.
+   ```powershell
+   npm run build
+   ```
+
+3. Start the server (`npm run server`). You don't need the client window for
+   this.
+4. Open <http://127.0.0.1:3009> on the same computer (not your phone),
+   start a game as host, and connect Spotify there.
+5. After changing client code, run `npm run build` again to see the change on
+   `3009`.
+
+Skipping or controlling songs from the app needs Spotify Premium.
+
+On the live site (<https://pandora-bingo.up.railway.app>) Spotify works with
+no setup: just connect when hosting.
 
 ---
 
